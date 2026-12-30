@@ -48,6 +48,7 @@ export function Bottombar({ shopOpen, shopDismissed, onReopenShop, rollPanelOpen
           <button
             type="button" className={`${styles.bbBtn} ${rollPanelOpen ? styles.on : ''}`}
             onClick={onToggleRollPanel}
+            data-tour="context"
             title={badge > 0 ? `Roll context — ${badge} unresolved` : 'Roll context'}
           >
             <i className="fa-solid fa-dice-d20" aria-hidden="true" /> ROLL CONTEXT

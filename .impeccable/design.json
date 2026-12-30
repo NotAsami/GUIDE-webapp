@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-16T00:00:00Z",
+  "title": "Design System: G.U.I.D.E. Codex",
+  "extensions": {
+    "shadows": [
+      { "name": "system-glow", "value": "0 0 8px color-mix(in srgb, var(--beige) 40%, transparent)", "purpose": "The top bar's bottom rule; the system speaking through an edge." },
+      { "name": "button-hover", "value": "inset 0 0 18px color-mix(in srgb, var(--cyan) 30%, transparent), 0 0 14px color-mix(in srgb, var(--cyan) 45%, transparent)", "purpose": "Cyan button hover." }
+    ],
+    "motion": [
+      { "name": "ease-out", "value": "cubic-bezier(.2,.7,.2,1)", "purpose": "Entrances, locks, flares." },
+      { "name": "ease-inout", "value": "cubic-bezier(.32,.06,.18,1)", "purpose": "Sweeps and slides." }
+    ]
+  },
+  "components": [
+    {
+      "name": "Cyan Button",
+      "kind": "button",
+      "refersTo": "button-cyan",
+      "description": "The system's primary action: two-layer chamfer, cyan edge.",
+      "html": "<button class=\"ds-btn\"><span class=\"ds-bf\"></span><span class=\"ds-bi\">Establish link</span></button>",
+      "css": ".ds-btn{position:relative;border:0;padding:0;height:36px;min-width:180px;background:transparent;cursor:pointer;font-family:'JetBrains Mono',monospace}.ds-bf{position:absolute;inset:0;background:#00a6d6;clip-path:polygon(7px 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%,0 7px)}.ds-bi{position:absolute;inset:1.5px;display:flex;align-items:center;justify-content:center;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:#4dd6ff;background:linear-gradient(180deg,#102229,#0c161a);clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px);transition:box-shadow 150ms ease,color 150ms ease}.ds-btn:hover .ds-bi,.ds-btn:focus-visible .ds-bi{color:#fff;box-shadow:inset 0 0 18px rgba(0,166,214,.3)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Field Terminal",
+    "overview": "A rugged in-world terminal: dark leather behind the glass, scanlines, chamfered panels, cyan readouts. Atmospheric and cinematic; ink for the world, mono for the system.",
+    "keyCharacteristics": ["Textured dark ground with scanlines and vignette", "45° chamfers, never rounded", "Brass beige hairlines; glow only where the system speaks", "Amber reserved"],
+    "rules": [
+      { "name": "The Amber Reserve Rule", "body": "No player-side stylesheet names amber outside the guarded allow-list.", "section": "colors" },
+      { "name": "The Ink vs Mono Rule", "body": "World reads as ink; G.U.I.D.E. reads as mono, cyan, upright.", "section": "typography" }
+    ],
+    "dos": ["Do chamfer framed shapes at 45° and paint the diagonal.", "Do keep hairlines at 1.5px."],
+    "donts": ["Don't round corners.", "Don't draw a chamfered edge with border or inset box-shadow alone."]
+  }
+}

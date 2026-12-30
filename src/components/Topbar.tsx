@@ -51,14 +51,14 @@ export function Topbar({ character, updateSections, shardTrees = {} }: Props) {
   return (
     <header className={styles.topbar} role="banner">
       <div className={styles.topLeft}>
-        <div className={styles.statBlock} aria-label="Level">
+        <div className={styles.statBlock} aria-label="Level" data-tour="progress">
           <div className={styles.statRow}>
             <span className={styles.statNum}>{level.toString().padStart(2, '0')}</span>
             <span className={styles.statLabel}>Level</span>
           </div>
           <div className={styles.bar} aria-hidden="true"><i style={{ width: `${pct(level, 20)}%` }} /></div>
         </div>
-        <div className={styles.statBlock} aria-label="Reputation">
+        <div className={styles.statBlock} aria-label="Reputation" data-tour="progress">
           <div className={styles.statRow}>
             <span className={styles.statNum}>{reputation.toString().padStart(2, '0')}</span>
             <span className={styles.statLabel}>Reputation</span>
@@ -83,12 +83,12 @@ export function Topbar({ character, updateSections, shardTrees = {} }: Props) {
       </div>
 
       <div className={styles.topRight}>
-        <div className={styles.burdenBlock} aria-label={burdenNote ? `Burden, ${burdenNote}` : 'Burden'} title={burdenNote}>
+        <div className={styles.burdenBlock} aria-label={burdenNote ? `Burden, ${burdenNote}` : 'Burden'} title={burdenNote} data-tour="load">
           <span className="ic">⚖</span>
           <span className={`val${overBurdened || tier === 'heavy' ? ' low' : tier === 'encumbered' ? ' warn' : ''}`}>{burdenCurrent} / {burdenMax}</span>
           <span className="lab">Burden</span>
         </div>
-        <div className={styles.coinBlock} aria-label="Gold">
+        <div className={styles.coinBlock} aria-label="Gold" data-tour="load">
           <span className="ic">⊙</span>
           <span className="val">{gold.toLocaleString()}</span>
           <span className="lab">Gold</span>

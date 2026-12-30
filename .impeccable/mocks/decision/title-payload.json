@@ -1,0 +1,46 @@
+{
+  "title": "Title screen: choose the composition",
+  "question": "Three layouts for the screen a player sees before signing in. Each has a dithered still behind it and the ASCII video layer fading in, all in the codex's existing look. Lock one; the ASCII art in the sketches is a placeholder until your footage lands.",
+  "options": [
+    {
+      "id": "dossier",
+      "kind": "assigned",
+      "kicker": "THE ROLL",
+      "label": "Dossier panel",
+      "lineage": "the codex's own chamfered panels, centred over the field",
+      "thesis": "One framed console floats over the dithered world: the ASCII feed in its window, the wordmark and Establish link below.",
+      "palette": ["#0e0e0e", "#00a6d6", "#4dd6ff", "#d4bf7d", "#dedede"],
+      "materials": ["chamfered panel", "dithered field", "ASCII feed window"],
+      "viewport": "Full-bleed dithered still; a 500px chamfered panel centred: ASCII feed window on top, Cinzel wordmark, one mono status line, the Establish link button. The form slides in inside the same panel.",
+      "risk": "Closest to today's login, so the title can read as a login form with a picture on it.",
+      "html": ".impeccable/mocks/decision/a-dossier.html"
+    },
+    {
+      "id": "diptych",
+      "kind": "dealt",
+      "label": "Diptych: world | system",
+      "lineage": "the app's ink vs mono rule made literal",
+      "thesis": "The screen splits on a lit seam: the world as a dithered still on the left, the same world as G.U.I.D.E. indexes it, in ASCII, on the right.",
+      "palette": ["#05090b", "#00a6d6", "#0d4a5e", "#d4bf7d", "#a08f5a"],
+      "materials": ["dithered still", "ASCII video", "cyan seam"],
+      "viewport": "Left half dither with an ink caption, right half full-height ASCII feed with a mono caption, a cyan seam down the centre, the wordmark spanning the seam, Establish link centred on it below. The form slides in from the system side.",
+      "risk": "The split asks the footage to work twice; weak footage leaves one half empty.",
+      "html": ".impeccable/mocks/decision/b-diptych.html"
+    },
+    {
+      "id": "aperture",
+      "kind": "dealt",
+      "label": "Hex aperture",
+      "lineage": "the boot shell's hex mark, grown into a window",
+      "thesis": "The hex that shows while the app loads keeps growing into a window onto the ASCII feed, so boot and title are one continuous moment.",
+      "palette": ["#050a0c", "#00a6d6", "#4dd6ff", "#0d4a5e", "#d4bf7d"],
+      "materials": ["hex aperture", "ASCII feed", "dither ring"],
+      "viewport": "A large cyan-edged hex centred high, ASCII feed inside it, dithered still visible as a ring around it fading to dark; wordmark, status line and Establish link stacked below. The form slides up as the hex closes.",
+      "risk": "The hex crops the footage hard; wide shots lose their edges.",
+      "html": ".impeccable/mocks/decision/c-aperture.html"
+    }
+  ],
+  "reroll": true,
+  "buildPath": { "value": "code" },
+  "steer": true
+}

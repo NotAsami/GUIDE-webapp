@@ -30,14 +30,15 @@ function walk(dir) {
   })
 }
 
-/** Everything that can change the built artefact, hashed in a stable order. */
+/** Everything that can change the built artefact, hashed in a stable order.
+ *  Paths use `/` and text uses LF, so Windows and Linux agree on the hash. */
 function sourceHash() {
   const files = [
     ...walk(join(root, 'engine')).filter(f => /\.rs$|Cargo\.toml$/.test(f)),
     ...['Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml'].map(f => join(root, f)),
-  ].sort()
+  ].map(f => relative(root, f).replaceAll('\\', '/')).sort()
   const h = createHash('sha256')
-  for (const f of files) h.update(relative(root, f)).update('\0').update(readFileSync(f)).update('\0')
+  for (const f of files) h.update(f).update('\0').update(readFileSync(join(root, f), 'utf8').replaceAll('\r\n', '\n')).update('\0')
   return h.digest('hex')
 }
 

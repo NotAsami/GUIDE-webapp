@@ -81,6 +81,16 @@
   --font-display: "Cinzel", serif;
   --font-prose:   "EB Garamond", serif;
   --font-mono:    "JetBrains Mono", ui-monospace, monospace;
+
+  /* Motion. Used by the title screen and the tour so far; the app-wide pass is
+     a separate change. Enter from --enter-scale, never from 0. */
+  --ease-out:    cubic-bezier(.2, .7, .2, 1);
+  --ease-inout:  cubic-bezier(.32, .06, .18, 1);
+  --dur-press:   150ms;
+  --dur-enter:   220ms;
+  --dur-slide:   320ms;
+  --dur-shake:   360ms;
+  --enter-scale: .97;
 }
 
 /* ============================================================

@@ -76,6 +76,7 @@ function NavBtn({
   ].filter(Boolean).join(' ')
   return (
     <NavLink
+      data-tour={item.to}
       to={item.to} className={cls} aria-current={active || subActive ? 'page' : undefined}
       /* Pressing the screen you are ALREADY on used to be a no-op — the one
          press in the bar that did nothing. It goes home instead, which is the

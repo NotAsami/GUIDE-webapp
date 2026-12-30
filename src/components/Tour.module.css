@@ -1,0 +1,100 @@
+/* The first-run tour. */
+.tour {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: transparent;
+  color: var(--text);
+}
+.tour::backdrop { background: transparent; }
+
+/* The dimmer is the spotlight's own shadow, so there is one thing to move. */
+.spot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  box-shadow: 0 0 0 1.5px var(--cyan), 0 0 24px color-mix(in srgb, var(--cyan) 45%, transparent), 0 0 0 200vmax rgba(6, 8, 9, 0.74);
+  transition: transform var(--dur-slide) var(--ease-out), width var(--dur-slide) var(--ease-out), height var(--dur-slide) var(--ease-out);
+}
+
+.place { position: absolute; width: min(360px, calc(100vw - 36px)); }
+
+/* Two-layer chamfer (docs/Chamfered_clip-path_corners_fix.md): the fill is the
+   edge, ::before is the interior 1.5px in. */
+.call, .btn {
+  position: relative;
+  isolation: isolate;
+  background: var(--edge);
+  clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
+}
+.call::before, .btn::before {
+  content: '';
+  position: absolute;
+  inset: 1.5px;
+  z-index: -1;
+  background: var(--fill);
+  clip-path: polygon(calc(var(--cut) - 1px) 0, 100% 0, 100% calc(100% - var(--cut) + 1px), calc(100% - var(--cut) + 1px) 100%, 0 100%, 0 calc(var(--cut) - 1px));
+}
+.call {
+  --cut: 10px;
+  --edge: var(--cyan);
+  --fill: linear-gradient(180deg, #0f1c21, #0b1316);
+  padding: 20px 22px 18px;
+  font-family: var(--font-mono);
+  animation: fromRight var(--dur-slide) var(--ease-out);
+}
+.call.fromLeft { animation-name: fromLeft; }
+
+.kicker {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--fs-label);
+  letter-spacing: var(--ls-kicker);
+  text-transform: uppercase;
+  color: var(--cyan);
+}
+.title {
+  margin: 12px 0 0;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--cyan-hot);
+}
+.body { margin: 8px 0 0; font-size: 12.5px; line-height: 1.65; }
+.dots { display: flex; gap: 5px; margin-top: 16px; }
+.dots i { width: 14px; height: 2px; background: color-mix(in srgb, var(--cyan) 27%, transparent); }
+.dots i.on { background: var(--cyan-hot); }
+
+.row { display: flex; gap: 8px; margin-top: 18px; }
+.btn {
+  --cut: 6px;
+  --edge: color-mix(in srgb, var(--beige) 55%, transparent);
+  --fill: #14130f;
+  flex: 1;
+  padding: 10px 0;
+  border: 0;
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  letter-spacing: var(--ls-kicker);
+  text-transform: uppercase;
+  color: var(--beige);
+}
+.go { --edge: var(--cyan); --fill: linear-gradient(180deg, #123744, #0c1f26); color: #fff; }
+.btn:hover:not(:disabled), .btn:focus-visible { --edge: var(--cyan-hot); color: #fff; outline: none; }
+.btn:disabled { opacity: 0.4; cursor: default; }
+
+@keyframes fromRight { from { opacity: 0; transform: translateX(24px); } }
+@keyframes fromLeft { from { opacity: 0; transform: translateX(-24px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .spot { transition: none; }
+  .call { animation: none; }
+}

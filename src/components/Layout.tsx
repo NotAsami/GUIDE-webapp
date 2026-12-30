@@ -17,6 +17,7 @@ import { Triggers } from './Triggers'
 import { fireTrigger } from '../lib/triggers'
 import type { RollEntry } from '../lib/rolls'
 import { PartyHud } from './PartyHud'
+import { Tour } from './Tour'
 import { usePartyPresence } from '../lib/presence'
 import { answerArmed } from '../lib/graphState'
 import { publicVitals, vitalsEqual } from '../lib/vitals'
@@ -504,6 +505,8 @@ export function Layout() {
           onJournal={() => { setDock(null); if (onMyScreen) dismiss(docked); nav('/journal', { state: { handout: docked.id } }) }}
         />
       )}
+      {/* Home only, and never over something the DM has just pushed. */}
+      {session && pathname === '/' && !shop && !lootRoll && !dock && <Tour userId={session.user.id} />}
       {/* The character rides along so the panel's catalog sheet can resolve a
           roll's subject: every catalog table is DM-only, so the player's copy of
           the facts is the snapshot on their own row. */}
