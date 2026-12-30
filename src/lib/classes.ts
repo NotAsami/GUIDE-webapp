@@ -555,7 +555,8 @@ export function assignClass(
 
   /* The starting kit and skill picks are once per class: assigning the same one
      again leaves whatever the player has or has not answered. */
-  const again = sheet.classSetup === classId
+  // A prompt still parked for this class covers sheets set up before the marker.
+  const again = [sheet.classSetup, sheet.pendingSkills?.classId, sheet.pendingPath?.classId].includes(classId)
   const { fixed, kit } = again ? { fixed: [], kit: null } : snapshotKit(classId, cls, itemData)
   // Parked whatever the level — the Codex card surfaces it once the character
   // reaches cls.subclassLevel, which is what saves a level-up hook.

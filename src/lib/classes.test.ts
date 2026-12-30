@@ -227,6 +227,9 @@ test('assigning the same class again hands out no second kit or skill picks', ()
   assert.equal(second.patch.sheet?.pendingSkills, undefined)
   assert.equal(second.kitGranted + second.kitChoices + second.skillPicks, 0)
   assert.equal(second.patch.inventory, undefined)
+  // Set up before the marker existed: the parked prompt is the evidence.
+  const old = { ...first.patch.sheet, classSetup: undefined }
+  assert.equal(assignClass(char({ sheet: old }), 'arbiter', cls, FEATURES).skillPicks, 0)
 })
 
 test('paths parked at level 1 carry what they grant at the level they are chosen', () => {
