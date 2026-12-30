@@ -6,10 +6,13 @@
    the two goes through local() / localRect() / viewport(). */
 
 /** Screen size, not window size, so the browser's own zoom still works on top.
- *  The window only caps it: a half-width window must not be magnified into a
+ *  Firefox shrinks `screen` as you zoom in and grows it as you zoom out, so the
+ *  real pixel count (screen x dpr) caps it too, or zooming out would do nothing.
+ *  The window also caps it: a half-width window must not be magnified into a
  *  layout narrower than the widest breakpoint (1550px). */
-export function fitScale(screenW: number, screenH: number, windowW: number): number {
-  return Math.max(1, Math.min(screenW / 1920, screenH / 1080, windowW / 1600))
+export function fitScale(screenW: number, screenH: number, windowW: number, dpr: number): number {
+  const real = Math.min(1, dpr)
+  return Math.max(1, Math.min(screenW * real / 1920, screenH * real / 1080, windowW / 1600))
 }
 
 export const uiScale = (): number => Number(globalThis.document?.documentElement.style.zoom) || 1
@@ -25,7 +28,7 @@ export const viewport = () => ({ w: local(window.innerWidth), h: local(window.in
 
 export function watchUiScale(): void {
   const apply = () => {
-    const s = fitScale(window.screen.width, window.screen.height, window.innerWidth)
+    const s = fitScale(window.screen.width, window.screen.height, window.innerWidth, window.devicePixelRatio)
     const root = document.documentElement.style
     root.zoom = String(s)
     root.setProperty('--ui-scale', String(s)) // CSS vh / vw ignore zoom; divide by this
