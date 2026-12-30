@@ -1,16 +1,15 @@
 {
   "enabledPlugins": {
     "ponytail@ponytail": true,
-    "brag@brag": true,
     "vercel@claude-plugins-official": true,
     "claude-md-management@claude-plugins-official": true,
     "code-simplifier@claude-plugins-official": true,
     "claude-code-setup@claude-plugins-official": true,
-    "figma@claude-plugins-official": true,
+    "emil@emilkowalski": true,
     "supabase@anthropic-plugin-directory": true
   },
   "extraKnownMarketplaces": {
     "ponytail": { "source": { "source": "github", "repo": "DietrichGebert/ponytail" } },
-    "brag": { "source": { "source": "github", "repo": "latent-spaces/brag" } }
+    "emilkowalski": { "source": { "source": "github", "repo": "emilkowalski/skills" } }
   }
 }
