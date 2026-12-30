@@ -6467,7 +6467,8 @@ function AssignClassCard({ member, row, classLib, featureLib, itemCatalog, shard
   const first = firstName(member.name)
   const level = row.identity?.level ?? 1
 
-  const published = classLib.classes.filter(c => c.data?.published)
+  // A path is chosen under its class (below), never assigned as a class.
+  const published = classLib.classes.filter(c => c.data?.published && !c.data.parent)
   const shown = useMemo(() => {
     const q = parseCatalogQuery(query)
     return published.filter(c => matchesCatalogQuery(c.data, q))

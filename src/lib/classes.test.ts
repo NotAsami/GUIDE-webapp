@@ -218,6 +218,27 @@ test('re-assigning replaces the class grants instead of duplicating them', () =>
   assert.equal(ids.filter(i => i === `${CLASS_GRANT_PREFIX}arbiter`).length, 1)
 })
 
+test('assigning the same class again hands out no second kit or skill picks', () => {
+  const cls: ClassDef = { ...ARBITER, skillChoices: ['arcana', 'history'], skillChooseN: 2 }
+  const first = assignClass(char(), 'arbiter', cls, FEATURES)
+  assert.ok(first.patch.sheet?.pendingSkills)
+  const answered = { ...first.patch.sheet, pendingSkills: undefined }
+  const second = assignClass(char({ sheet: answered }), 'arbiter', cls, FEATURES)
+  assert.equal(second.patch.sheet?.pendingSkills, undefined)
+  assert.equal(second.kitGranted + second.kitChoices + second.skillPicks, 0)
+  assert.equal(second.patch.inventory, undefined)
+  // Set up before the marker existed: the parked prompt is the evidence.
+  const old = { ...first.patch.sheet, classSetup: undefined }
+  assert.equal(assignClass(char({ sheet: old }), 'arbiter', cls, FEATURES).skillPicks, 0)
+})
+
+test('paths parked at level 1 carry what they grant at the level they are chosen', () => {
+  const cls: ClassDef = { ...ARBITER, subclassLevel: 3 }
+  const path: ClassDef = { ...ARBITER, name: 'Path', features: [{ feature_id: ARBITER.features[0].feature_id, when: 'level >= 3' }] }
+  const r = assignClass(char({ identity: { level: 1 } }), 'arbiter', cls, FEATURES, new Map(), {}, [{ id: 'p', data: path }])
+  assert.equal(r.patch.sheet?.pendingPath?.options[0].features.length, 2)
+})
+
 test('switching class clears the previous class grants but keeps everything else', () => {
   const first = assignClass(char(), 'arbiter', ARBITER, FEATURES)
   const withFeat = [...(first.patch.sheet?.features ?? []), { id: 'racial-1', name: 'Darkvision' }]

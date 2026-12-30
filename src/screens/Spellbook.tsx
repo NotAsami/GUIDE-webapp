@@ -94,6 +94,10 @@ export function Spellbook() {
   const charLevel = character.identity?.level ?? 1
   const caster = isCaster(sb)
   const preparing = preparesSpells(sb)
+  // 0 or absent = follow the class table; a number the DM typed wins. Never written back.
+  const preparedMax = sb.preparedMax || Number(graph.scope.preparedSpells ?? 0)
+  // Healing spells add the spellcasting modifier.
+  const healMod = Number(graph.scope[sb.ability ?? ''] ?? 0)
   const spells = sb.spells ?? []
   const slots = normalizedSlots(sb.slots)
   const pactInfo = pactInfoFor(sb, charLevel)
@@ -275,7 +279,10 @@ export function Spellbook() {
        total: a rider in another type leaves `flat` and becomes its own damage
        block below, so it is never resisted as this spell's type. */
     const contrib = rollResolution(res, crit, sp.dmgType)
-    const roll = sp.hasDamage ? rollSpellDamage(sp, castLevel, charLevel, contrib, crit) : null
+    const healing = sp.dmgType === 'healing'
+    const roll = sp.hasDamage
+      ? rollSpellDamage(sp, castLevel, charLevel, healing ? { ...contrib, flat: contrib.flat + healMod } : contrib, crit)
+      : null
     if (roll) {
       setLastRollById(prev => ({ ...prev, [sp.id]: roll }))
       setFreshId(sp.id)
@@ -284,7 +291,7 @@ export function Spellbook() {
         ? `${sp.name} — ${spellAtk.attack.total} to hit`
           + (spellAtk.hit === undefined ? '' : spellAtk.hit ? ' · HIT' : ' · MISS')
           + ` · ${roll.total} ${roll.type} damage`
-        : `${sp.name} — ${roll.total} ${roll.type} damage (${roll.expr})`
+        : healing ? `${sp.name} — heals ${roll.total} HP` : `${sp.name} — ${roll.total} ${roll.type} damage (${roll.expr})`
       addRoll({
         kind: 'custom',
         title: sp.name,
@@ -360,7 +367,7 @@ export function Spellbook() {
   function togglePrepare() {
     if (!selectedSpell || selectedSpell.level === 0 || !preparing) return
     const sp = selectedSpell
-    if (!sp.prepared && preparedUsed(sb) >= (sb.preparedMax ?? 0)) {
+    if (!sp.prepared && preparedUsed(sb) >= preparedMax) {
       pushNote('Prepared Limit Reached')
       return
     }
@@ -378,7 +385,7 @@ export function Spellbook() {
       <span>Grimoire</span>
       <span className="dim">·</span>
       {caster && preparing ? (
-        <span>Prepared <span className="acc">::</span> {`${preparedUsed(sb)}/${sb.preparedMax ?? 0}`}</span>
+        <span>Prepared <span className="acc">::</span> {`${preparedUsed(sb)}/${preparedMax}`}</span>
       ) : (
         <span>Known <span className="acc">::</span> {caster ? spells.filter(s => s.level > 0).length : 0}</span>
       )}
@@ -411,7 +418,7 @@ export function Spellbook() {
               <div className={`${styles.railPad} ${styles.scrollY}`}>
                 {caster ? (
                   <CasterProfile
-                    sb={sb} slots={slots} preparing={preparing} pactInfo={pactInfo}
+                    sb={sb} slots={slots} preparing={preparing} preparedMax={preparedMax} pactInfo={pactInfo}
                     onTogglePip={togglePip} onTogglePactPip={togglePactPip}
                   />
                 ) : (
@@ -490,6 +497,8 @@ export function Spellbook() {
                       onStep={stepCast}
                       onCast={castSpell}
                       onPartySpend={spendForPartyCast}
+                      healDice={selectedSpell.healDice
+                        || (dmgInfo ? `${dmgInfo.count}d${dmgInfo.sides} + ${Math.max(0, dmgInfo.mod + healMod)}` : undefined)}
                       onTogglePrepare={togglePrepare}
                     />
                   ) : (
@@ -518,17 +527,17 @@ export function Spellbook() {
 }
 
 function CasterProfile({
-  sb, slots, preparing, pactInfo, onTogglePip, onTogglePactPip,
+  sb, slots, preparing, preparedMax: max, pactInfo, onTogglePip, onTogglePactPip,
 }: {
   sb: CharacterSpellbook
   slots: SpellSlot[]
   preparing: boolean
+  preparedMax: number
   pactInfo: PactInfo | null
   onTogglePip: (level: number, i: number) => void
   onTogglePactPip: (i: number) => void
 }) {
   const used = preparedUsed(sb)
-  const max = sb.preparedMax ?? 0
   const known = (sb.spells ?? []).filter(s => s.level > 0).length
   const ability = (sb.ability ?? '').toString().toLowerCase()
   const slotted = slots.filter(s => s.total > 0)
@@ -716,7 +725,7 @@ function SpellRow({ sp, ready, selected, preparing, onSelect }: { sp: Spell; rea
 
 function SpellDetail({
   spell, cantrip, preparing, pact, showStepper, castLevel, min, max, canCast, dmgInfo, attackBonus, roll, fresh, flashOn,
-  noteText, noteFlash, onStep, onCast, onPartySpend, onTogglePrepare,
+  noteText, noteFlash, onStep, onCast, onPartySpend, healDice, onTogglePrepare,
 }: {
   spell: Spell
   cantrip: boolean
@@ -740,6 +749,7 @@ function SpellDetail({
   onStep: (delta: number) => void
   onCast: () => void
   onPartySpend: () => void
+  healDice?: string
   onTogglePrepare: () => void
 }) {
   const ic = spellIcon(spell)
@@ -873,7 +883,7 @@ function SpellDetail({
               </span>
             </button>
           )}
-          {spell.partyCastable && <PartyCastButton spell={spell} disabled={!canCast} onSpend={onPartySpend} />}
+          {spell.partyCastable && <PartyCastButton spell={spell} healDice={healDice} disabled={!canCast} onSpend={onPartySpend} />}
         </div>
       </div>
     </div>
@@ -888,7 +898,7 @@ function SpellDetail({
  *  handoff: no range check, no concentration tracking, no save adjudication —
  *  it just rolls (heal mode) or authors (effect mode) the number/status and
  *  applies it. */
-function PartyCastButton({ spell, disabled, onSpend }: { spell: Spell; disabled: boolean; onSpend: () => void }) {
+function PartyCastButton({ spell, healDice, disabled, onSpend }: { spell: Spell; healDice?: string; disabled: boolean; onSpend: () => void }) {
   const { addRoll } = useRollLog()
   const [open, setOpen] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -915,7 +925,7 @@ function PartyCastButton({ spell, disabled, onSpend }: { spell: Spell; disabled:
     let heal: number | null = null
     let line: RollLine
     if (isHeal) {
-      const { total, breakdown } = rollHeal(spell.healDice || '0')
+      const { total, breakdown } = rollHeal(healDice || '0')
       heal = total
       line = { label: 'Healed', total: `+${total}`, breakdown: `${breakdown} → ${member.name}`, tone: 'heal' }
     } else {
@@ -940,7 +950,7 @@ function PartyCastButton({ spell, disabled, onSpend }: { spell: Spell; disabled:
           <div className={styles.pcPanel} onClick={e => e.stopPropagation()} role="dialog" aria-label="Cast on party member">
             <div className={styles.pcHead}>
               <span className={styles.pcTitle}>{spell.name}</span>
-              <span className={styles.pcSub}>{isHeal ? `Heal · ${spell.healDice || '—'}` : `Effect · ${spell.effectTone ?? 'buff'}`}</span>
+              <span className={styles.pcSub}>{isHeal ? `Heal · ${healDice || '—'}` : `Effect · ${spell.effectTone ?? 'buff'}`}</span>
             </div>
             <div className={styles.pcBody}>
               {loading ? (

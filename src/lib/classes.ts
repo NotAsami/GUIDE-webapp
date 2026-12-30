@@ -392,8 +392,12 @@ export function snapshotPaths(
   shardTrees: Record<string, ShardTree> = {},
 ): PendingPath | null {
   if ((cls.subclassLevel ?? 0) <= 0 || !paths.length) return null
+  // Snapshot what the path gives at the level it is CHOSEN, not at the level the
+  // class was assigned, or a level-1 assign parks paths with no features.
+  const level = Math.max(character.identity?.level ?? 1, cls.subclassLevel ?? 1)
+  const atChoice = { ...character, identity: { ...character.identity, level } }
   const options: PendingPathOption[] = paths.map(p => {
-    const g = subclassGrants(character, p.id, p.data, featureData, shardTrees)
+    const g = subclassGrants(atChoice, p.id, p.data, featureData, shardTrees)
     return {
       id: p.id,
       name: p.data.name,
@@ -401,7 +405,9 @@ export function snapshotPaths(
       icon: p.data.icon,
       color: p.data.color,
       features: g.features,
-      ...(g.spellbook ? { spellbook: g.spellbook } : {}),
+      // A path that casts like its class has nothing to change, and writing the
+      // numbers from assign time would roll slots and save DC back.
+      ...(g.spellbook && p.data.caster !== cls.caster ? { spellbook: g.spellbook } : {}),
     }
   })
   return {
@@ -547,7 +553,11 @@ export function assignClass(
   const hasHp = (sheet.hp?.max ?? 0) > 0
   const seedHp = !hasHp && hpFromClass != null
 
-  const { fixed, kit } = snapshotKit(classId, cls, itemData)
+  /* The starting kit and skill picks are once per class: assigning the same one
+     again leaves whatever the player has or has not answered. */
+  // A prompt still parked for this class covers sheets set up before the marker.
+  const again = [sheet.classSetup, sheet.pendingSkills?.classId, sheet.pendingPath?.classId].includes(classId)
+  const { fixed, kit } = again ? { fixed: [], kit: null } : snapshotKit(classId, cls, itemData)
   // Parked whatever the level — the Codex card surfaces it once the character
   // reaches cls.subclassLevel, which is what saves a level-up hook.
   const pendingPath = snapshotPaths(character, cls, classId, paths, featureData, shardTrees)
@@ -569,7 +579,7 @@ export function assignClass(
     pending,
     kitChoices: kit?.choices.length ?? 0,
     kitGranted: fixed.length,
-    skillPicks: (cls.skillChoices ?? []).length ? (cls.skillChooseN ?? 0) : 0,
+    skillPicks: !again && (cls.skillChoices ?? []).length ? (cls.skillChooseN ?? 0) : 0,
     hpFromClass,
     hpSeeded: seedHp,
     patch: {
@@ -586,14 +596,16 @@ export function assignClass(
         features: [carrier, ...grants, ...kept],
         // Absent rather than an empty shell: a prompt with nothing in it is
         // worse than no prompt.
-        ...(kit ? { pendingKit: kit } : { pendingKit: undefined }),
+        classSetup: classId,
+        pendingKit: again ? sheet.pendingKit : kit ?? undefined,
         // Skill proficiencies are the PLAYER's pick too, so they are parked the
         // same way rather than written here. The DM can still tick them by hand
         // in the Proficiencies card, which clears the prompt by satisfying it.
         ...(pendingPath ? { pendingPath } : { pendingPath: undefined }),
-        ...((cls.skillChooseN ?? 0) > 0 && (cls.skillChoices ?? []).length
-          ? { pendingSkills: { classId, className: cls.name, from: cls.skillChoices, count: cls.skillChooseN } }
-          : { pendingSkills: undefined }),
+        pendingSkills: again ? sheet.pendingSkills
+          : (cls.skillChooseN ?? 0) > 0 && (cls.skillChoices ?? []).length
+            ? { classId, className: cls.name, from: cls.skillChoices, count: cls.skillChooseN! }
+            : undefined,
       },
       spellbook: cls.caster === 'none'
         ? { ...sb, spellcasting: false }
