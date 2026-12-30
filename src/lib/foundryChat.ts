@@ -85,6 +85,28 @@ function linkConditions(html: string): string {
     .join('')
 }
 
+/** One thrown die, for a dice animation in Foundry. `v` is the face already rolled. */
+export type FoundryDie = { faces: number; v: number; dropped?: boolean }
+
+/** Every die behind the card, so Foundry can animate them without rolling again. */
+export function rollDice(entry: RollEntry): FoundryDie[] {
+  /* A resolved rider in another damage type is in BOTH its own `extraDamage`
+     line and on the rider (see roll_resolution), and is one set of dice. */
+  const ownLine = new Set((entry.extraDamage ?? []).map(x => x.type?.toLowerCase()))
+  const riders = riderViews(entry)
+    .filter(v => v.live && v.kind === 'value'
+      && (v.rider.when === 'manual' || !ownLine.has(v.rider.dmgType?.trim().toLowerCase())))
+    .flatMap(v => v.rider.rolledDice ?? [])
+  return [...lineViews(entry).flatMap(l => l.dice), ...riders]
+    // A subtracted die ("-1d4") carries a negative value; its face is what landed.
+    .map((d: { v: number; sides: number; dropped?: boolean }) =>
+      ({ faces: d.sides, v: Math.abs(d.v), ...(d.dropped ? { dropped: true } : {}) }))
+}
+
+/** What a message carries when it posts a roll: the card and its dice. */
+export const rollCard = (entry: RollEntry, resolve = cssVar, scope: ExprScope | null = null) =>
+  ({ html: rollChatHtml(entry, resolve, scope), dice: rollDice(entry) })
+
 export function rollChatHtml(
   entry: RollEntry,
   resolve: (s: string | null) => string | null = cssVar,
