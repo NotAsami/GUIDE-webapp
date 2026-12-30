@@ -3,7 +3,7 @@
    and the scene functions are told each surface's height over the band's so
    the light carries across without a seam. */
 .scene {
-  --band-h: min(42vw, 52vh);
+  --band-h: min(calc(42vw / var(--ui-scale, 1)), calc(52vh / var(--ui-scale, 1)));
   position: fixed;
   inset: 0;
   z-index: 0;
@@ -13,7 +13,7 @@
 }
 /* Portrait: a taller band, so the die (centred there) has room. */
 @media (max-aspect-ratio: 4/5) {
-  .scene { --band-h: 34vh; }
+  .scene { --band-h: calc(34vh / var(--ui-scale, 1)); }
 }
 .dim { opacity: .5; }
 
@@ -53,7 +53,7 @@
 .glints {
   top: calc(50% + var(--band-h) * .42);
   bottom: 0;
-  font-size: clamp(7px, .55vw, 11px);
+  font-size: clamp(7px, calc(.55vw / var(--ui-scale, 1)), 11px);
   color: transparent;
   background-image: linear-gradient(var(--beige), var(--cyan) 30%, var(--violet) 70%);
   -webkit-background-clip: text;

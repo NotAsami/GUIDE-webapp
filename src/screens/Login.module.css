@@ -370,7 +370,7 @@
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 9vh;
+  bottom: calc(9vh / var(--ui-scale, 1));
   z-index: 100;
   display: flex;
   align-items: center;
@@ -386,7 +386,7 @@
   text-indent: .42em;   /* balances the trailing letter-spacing, like .brand */
   white-space: nowrap;
   font-family: var(--font-display);
-  font-size: clamp(28px, 2.6vw, 44px);
+  font-size: clamp(28px, calc(2.6vw / var(--ui-scale, 1)), 44px);
   font-weight: 700;
   line-height: 1;
   letter-spacing: .42em;
@@ -422,7 +422,7 @@
    up over the scene below it. */
 .landing { position: fixed; inset: 0; z-index: 100; overflow-y: auto; scroll-behavior: smooth; }
 .hero { position: relative; height: 100%; min-height: 420px; }
-.more { position: absolute; bottom: 2vh; left: 50%; translate: -50% 0; padding: 6px 0; white-space: nowrap; text-decoration: none; }
+.more { position: absolute; bottom: calc(2vh / var(--ui-scale, 1)); left: 50%; translate: -50% 0; padding: 6px 0; white-space: nowrap; text-decoration: none; }
 .about {
   padding: 72px 24px 48px;
   background: color-mix(in srgb, var(--bg) 96%, transparent);
@@ -455,7 +455,7 @@
 @keyframes blink { 50% { opacity: 0; } }
 
 @media (max-aspect-ratio: 4/5) {
-  .title { flex-direction: column; bottom: 7vh; }
+  .title { flex-direction: column; bottom: calc(7vh / var(--ui-scale, 1)); }
   .word { font-size: 28px; letter-spacing: .3em; text-indent: .3em; }
   .telemetry { left: 20px; right: 20px; letter-spacing: .2em; }
   .telemetry span + span { display: none; }

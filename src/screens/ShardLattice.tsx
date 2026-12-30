@@ -19,6 +19,7 @@ import styles from './ShardLattice.module.css'
 import { IconPicker } from '../components/IconPicker'
 import { proseField } from '../lib/textareaHooks'
 import { Icon } from '../components/Icon'
+import { localRect, viewport } from '../lib/uiScale'
 
 const PALETTE = [
   { n: 'Beige', v: 'var(--beige)' }, { n: 'Amber', v: 'var(--amber)' }, { n: 'Cyan', v: 'var(--cyan)' },
@@ -946,12 +947,12 @@ function PerkIconPicker({ icon, onPick }: { icon: string; onPick: (i: string) =>
 
   useLayoutEffect(() => {
     if (!open || !btnRef.current || !popRef.current) return
-    const b = btnRef.current.getBoundingClientRect()
+    const b = localRect(btnRef.current)
     const p = popRef.current
     const gap = 6
-    const left = Math.max(12, Math.min(b.left, window.innerWidth - p.offsetWidth - 12))
+    const left = Math.max(12, Math.min(b.left, viewport().w - p.offsetWidth - 12))
     let top = b.bottom + gap
-    if (top + p.offsetHeight > window.innerHeight - 12) top = b.top - p.offsetHeight - gap
+    if (top + p.offsetHeight > viewport().h - 12) top = b.top - p.offsetHeight - gap
     setPos({ left, top })
   }, [open])
 

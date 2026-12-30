@@ -94,7 +94,7 @@
 .tick { width: 5px; height: 5px; background: var(--cyan); box-shadow: 0 0 8px color-mix(in srgb, var(--cyan) 85%, transparent); animation: blink 2.4s steps(2, end) infinite; }
 @keyframes blink { 50% { opacity: 0; } }
 .name {
-  margin: 0; font-family: var(--font-display); font-weight: 700; font-size: clamp(24px, 2.4vw, 33px);
+  margin: 0; font-family: var(--font-display); font-weight: 700; font-size: clamp(24px, calc(2.4vw / var(--ui-scale, 1)), 33px);
   letter-spacing: 0.16em; color: var(--cyan-hot); text-transform: uppercase; line-height: 1;
   text-shadow: 0 0 20px color-mix(in srgb, var(--cyan) 28%, transparent);
 }
@@ -117,7 +117,7 @@
 .chip.acc { color: var(--cyan); --bc: color-mix(in srgb, var(--cyan) 50%, transparent); }
 .chip i { margin-right: 6px; opacity: .85; }
 
-.desc { grid-column: 2 / span 2; grid-row: 2; margin: 2px 0 0; max-width: 92ch; font-family: var(--font-prose); font-size: clamp(15px, 1.15vw, 17px); line-height: 1.5; color: var(--muted); }
+.desc { grid-column: 2 / span 2; grid-row: 2; margin: 2px 0 0; max-width: 92ch; font-family: var(--font-prose); font-size: clamp(15px, calc(1.15vw / var(--ui-scale, 1)), 17px); line-height: 1.5; color: var(--muted); }
 
 /* close button — mockup's .hd-close: cyan two-layer chamfer, same trick as
    the outer .panel but at button scale. */

@@ -647,7 +647,7 @@
 .gearGrid .sLabel { font-size: var(--fs-label); letter-spacing: var(--ls-label); }
 .gearGrid .sName { font-size: var(--fs-label); letter-spacing: 0.04em; }
 .gearGrid .sInner { padding: 8px 7px 9px; }
-.gearGrid .sIcon { font-size: clamp(19px, 2.6vh, 27px); }
+.gearGrid .sIcon { font-size: clamp(19px, calc(2.6vh / var(--ui-scale, 1)), 27px); }
 
 /* attunement pip — only on slots that actually consume one of the three */
 .sAtt {
@@ -898,7 +898,7 @@
 
 .modalBody {
   padding: 14px 2px 4px;
-  max-height: 50vh; overflow-y: auto;
+  max-height: calc(50vh / var(--ui-scale, 1)); overflow-y: auto;
 }
 
 /* --- filled-slot detail --- */
@@ -1069,7 +1069,7 @@
   top: calc(var(--bar-top-h) + var(--nav-top-gap) + var(--nav-h) + 50px);
   bottom: calc(var(--bar-bottom-h) + 22px);
   right: 0;
-  width: min(400px, 90vw);
+  width: min(400px, calc(90vw / var(--ui-scale, 1)));
   z-index: 40;
   transform: translateX(106%);
   transition: transform 260ms cubic-bezier(.2, .7, .2, 1);
@@ -1138,9 +1138,9 @@
 .carryBtn {
   --cut: 9px;
   position: relative; flex: 0 0 auto;
-  height: clamp(32px, 4vh, 40px);
+  height: clamp(32px, calc(4vh / var(--ui-scale, 1)), 40px);
   width: 100%;
-  margin-top: clamp(7px, 1.2vh, 12px);
+  margin-top: clamp(7px, calc(1.2vh / var(--ui-scale, 1)), 12px);
   background: transparent; border: 0; padding: 0; cursor: pointer;
   font-family: var(--font-mono);
 }

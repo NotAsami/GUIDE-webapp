@@ -7,10 +7,13 @@ import { router } from './routes'
 import './styles/global.css'
 import { BootMark } from './components/BootMark'
 import { initEngine } from './lib/engine'
+import { watchUiScale } from './lib/uiScale'
 
 /** The router's first-chunk wait. Same figure and same `.boot` stage as the
  *  index.html shell it replaces, so the wait never changes shape mid-load. */
 const BootFallback = () => <div className="boot"><BootMark>Establishing link</BootMark></div>
+
+watchUiScale()
 
 const root = createRoot(document.getElementById('root')!)
 

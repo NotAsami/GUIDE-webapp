@@ -34,6 +34,7 @@ import { useActivation } from '../components/ActivationSheet'
 import styles from './Equipment.module.css'
 import { Icon } from '../components/Icon'
 import { Inline } from '../lib/markdown'
+import { localRect, viewport } from '../lib/uiScale'
 
 interface RouteContext {
   character: CharacterRow
@@ -673,12 +674,12 @@ function AmmoPicker({ stacks, active, onNock }: {
 
   useLayoutEffect(() => {
     if (!open || !btnRef.current || !menuRef.current) return
-    const b = btnRef.current.getBoundingClientRect()
+    const b = localRect(btnRef.current)
     const m = menuRef.current
     const gap = 6
     // Right-align to the button so the control and its menu share an edge.
     let left = b.right - m.offsetWidth
-    left = Math.max(12, Math.min(left, window.innerWidth - m.offsetWidth - 12))
+    left = Math.max(12, Math.min(left, viewport().w - m.offsetWidth - 12))
     let top = b.top - m.offsetHeight - gap
     if (top < 12) top = b.bottom + gap          // not enough room above — flip down
     setPos({ left, top })

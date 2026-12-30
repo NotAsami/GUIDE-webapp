@@ -5,11 +5,11 @@
   position: fixed; inset: 0; z-index: 500;
   background: rgba(6, 6, 5, 0.74);
   display: flex; align-items: flex-start; justify-content: center;
-  padding: 12vh 20px 20px;
+  padding: calc(12vh / var(--ui-scale, 1)) 20px 20px;
 }
 
 .panel {
-  width: 680px; max-width: 94vw; max-height: 74vh;
+  width: 680px; max-width: calc(94vw / var(--ui-scale, 1)); max-height: calc(74vh / var(--ui-scale, 1));
   display: flex; flex-direction: column;
   border: 1.5px solid var(--amber);
   background: linear-gradient(180deg, #171512, #0f0e0c);

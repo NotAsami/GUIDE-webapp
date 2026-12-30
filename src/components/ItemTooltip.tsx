@@ -16,6 +16,7 @@ import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import type { ItemRarity } from '../lib/database.types'
 import { Inline } from '../lib/markdown'
 import styles from './ItemTooltip.module.css'
+import { localRect, viewport } from '../lib/uiScale'
 
 export type TooltipData = {
   name: string
@@ -46,9 +47,10 @@ export function useItemTooltip() {
     const r = anchorRef.current
     const { offsetWidth: w, offsetHeight: h } = ttRef.current
     const margin = 12
+    const { w: vw, h: vh } = viewport()
     let left = r.right + margin
-    if (left + w > window.innerWidth - 12) left = r.left - w - margin
-    left = Math.max(12, Math.min(left, window.innerWidth - w - 12))
+    if (left + w > vw - 12) left = r.left - w - margin
+    left = Math.max(12, Math.min(left, vw - w - 12))
     // Keep clear of the fixed top/bottom bars: the tooltip lives inside .main's
     // z-index:10 stacking context, so it can't paint over the bottombar
     // (z-index:50) — clamp it into the band between the bars instead.
@@ -56,13 +58,13 @@ export function useItemTooltip() {
     const barTop = parseInt(cs.getPropertyValue('--bar-top-h')) || 62
     const barBottom = parseInt(cs.getPropertyValue('--bar-bottom-h')) || 50
     let top = r.top + r.height / 2 - h / 2
-    top = Math.max(barTop + margin, Math.min(top, window.innerHeight - barBottom - h - margin))
+    top = Math.max(barTop + margin, Math.min(top, vh - barBottom - h - margin))
     setPos({ left, top })
   }, [data])
 
   const bind = useCallback<Bind>(d => {
     const show = (e: { currentTarget: Element }) => {
-      anchorRef.current = e.currentTarget.getBoundingClientRect()
+      anchorRef.current = localRect(e.currentTarget)
       setPos(null)
       setData(d)
     }

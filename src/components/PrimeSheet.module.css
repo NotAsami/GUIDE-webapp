@@ -12,7 +12,7 @@
 
 .card {
   --cut: 12px; --edge: var(--cyan);
-  position: relative; width: min(436px, calc(100vw - 32px)); max-height: calc(100vh - 64px);
+  position: relative; width: min(436px, calc(calc(100vw / var(--ui-scale, 1)) - 32px)); max-height: calc(calc(100vh / var(--ui-scale, 1)) - 64px);
   display: flex; flex-direction: column;
   animation: cardIn 200ms cubic-bezier(.2, .7, .2, 1);
 }

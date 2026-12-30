@@ -18,7 +18,7 @@
   position: fixed; left: 50%; transform: translateX(-50%);
   bottom: calc(var(--bar-bottom-h) + 20px); z-index: 210;
   display: flex; align-items: center; gap: 14px; text-align: left;
-  width: min(760px, calc(100vw - 48px)); padding: 14px 16px; cursor: pointer;
+  width: min(760px, calc(calc(100vw / var(--ui-scale, 1)) - 48px)); padding: 14px 16px; cursor: pointer;
   box-shadow: 0 18px 40px -18px #000;
   background: color-mix(in srgb, var(--gold) 7%, transparent);
   border: 1px solid color-mix(in srgb, var(--gold) 34%, transparent); border-left: 3px solid var(--gold);
@@ -58,8 +58,8 @@
 .kit {
   position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
   z-index: 210;
-  width: min(760px, calc(100vw - 40px));
-  max-height: min(80vh, 760px); overflow-y: auto; overscroll-behavior: contain;
+  width: min(760px, calc(calc(100vw / var(--ui-scale, 1)) - 40px));
+  max-height: min(calc(80vh / var(--ui-scale, 1)), 760px); overflow-y: auto; overscroll-behavior: contain;
   padding: 15px 17px 16px;
   background: #121110;
   border: 1px solid color-mix(in srgb, var(--gold) 30%, transparent); border-left: 3px solid var(--gold);
@@ -195,7 +195,7 @@
 @media (max-width: 620px) {
   .prompt { flex-wrap: wrap; bottom: calc(var(--bar-bottom-h) + 12px); }
   .prompt .pGo { width: 100%; justify-content: flex-end; }
-  .kit { max-height: 86vh; }
+  .kit { max-height: calc(86vh / var(--ui-scale, 1)); }
 }
 
 @media (prefers-reduced-motion: reduce) {

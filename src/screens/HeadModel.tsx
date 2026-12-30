@@ -4,6 +4,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import { SHARD_SLOT_KEYS, type ShardSlotKey } from '../lib/shards'
 import styles from './Shard.module.css'
+import { uiScale } from '../lib/uiScale'
 
 /** Where each slot anchor lands, in percent of the canvas box. */
 export type SlotAnchors = Record<ShardSlotKey, { x: number; y: number }>
@@ -56,7 +57,7 @@ export function HeadModel({ onFrame }: { onFrame: (anchors: SlotAnchors) => void
     // dead one back).
     const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true })
     box.appendChild(renderer.domElement)
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio * uiScale(), 2))
     const scene = new THREE.Scene()
     scene.add(new THREE.AmbientLight(0xffffff, 0.6))
     const key = new THREE.DirectionalLight(0xffffff, 1.2)

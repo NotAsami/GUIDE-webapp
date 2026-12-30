@@ -687,7 +687,7 @@ select.in option { background: #14130f; }
 .scrim { position: fixed; inset: 0; z-index: 100; background: rgba(6,6,5,.72); display: flex; align-items: center; justify-content: center; }
 .pop {
   --cut: 12px; --bc: var(--amber);
-  width: 440px; max-width: 92vw; max-height: 76vh; display: flex; flex-direction: column;
+  width: 440px; max-width: calc(92vw / var(--ui-scale, 1)); max-height: calc(76vh / var(--ui-scale, 1)); display: flex; flex-direction: column;
   border: 1.5px solid var(--bc); box-shadow: 0 30px 70px -20px #000;
   clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
   /* Keeps its own gradient fill, so it paints the two corner diagonals here
@@ -729,7 +729,7 @@ select.in option { background: #14130f; }
    you need in order to narrow the list were the first things to leave. */
 .pkList {
   display: flex; flex-direction: column; gap: 4px; margin-top: 4px;
-  max-height: 46vh;
+  max-height: calc(46vh / var(--ui-scale, 1));
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: var(--cyan-dim) rgba(0, 0, 0, 0.5);

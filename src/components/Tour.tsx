@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { calloutAt, TOUR_STEPS, union, type Box } from '../lib/tour'
 import styles from './Tour.module.css'
+import { localRect, viewport } from '../lib/uiScale'
 
 /** The guided tour: a modal <dialog> (focus trap and Escape come with it), one
  *  spotlight cut-out, and a callout. Seen is remembered per account in this
@@ -25,10 +26,10 @@ export function Tour({ userId }: { userId: string }) {
   useLayoutEffect(() => {
     if (!open) return
     function measure() {
-      const found = union(Array.from(document.querySelectorAll(`[data-tour="${step.target}"]`), el => el.getBoundingClientRect()).filter(r => r.width > 0 && r.right > 0 && r.left < innerWidth))
+      const found = union(Array.from(document.querySelectorAll(`[data-tour="${step.target}"]`), localRect).filter(r => r.width > 0 && r.right > 0 && r.left < viewport().w))
       setBox(found)
       const c = call.current!
-      setPos(calloutAt(found, c.offsetWidth, c.offsetHeight, innerWidth, innerHeight))
+      setPos(calloutAt(found, c.offsetWidth, c.offsetHeight, viewport().w, viewport().h))
     }
     measure()
     next.current?.focus()

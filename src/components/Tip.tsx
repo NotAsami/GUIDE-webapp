@@ -20,6 +20,7 @@
 import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import styles from './Tip.module.css'
+import { localRect, viewport } from '../lib/uiScale'
 
 export type TipData = { k: string; v: ReactNode; hint?: string | null }
 export type Tip = TipData & { rect: DOMRect }
@@ -31,10 +32,10 @@ function TipLayer({ tip }: { tip: Tip | null }) {
     const el = ref.current
     if (!el || !tip) return
     // Measured AFTER the content is in, or the flip decision uses a stale height.
-    const t = el.getBoundingClientRect()
+    const t = localRect(el)
     const top = tip.rect.top - t.height - 8
     el.style.top = `${top < 8 ? tip.rect.bottom + 8 : top}px`
-    el.style.left = `${Math.max(8, Math.min(tip.rect.left - 6, window.innerWidth - t.width - 12))}px`
+    el.style.left = `${Math.max(8, Math.min(tip.rect.left - 6, viewport().w - t.width - 12))}px`
   }, [tip])
   if (!tip) return null
   return createPortal(
@@ -50,7 +51,7 @@ function TipLayer({ tip }: { tip: Tip | null }) {
 /** Bind a tooltip to an element: hover AND focus, so a keyboard reaches it. */
 export function tipProps(show: ShowTip, data: () => TipData) {
   const open = (e: { currentTarget: HTMLElement }) =>
-    show({ ...data(), rect: e.currentTarget.getBoundingClientRect() })
+    show({ ...data(), rect: localRect(e.currentTarget) })
   return { onMouseEnter: open, onFocus: open, onMouseLeave: () => show(null), onBlur: () => show(null) }
 }
 
