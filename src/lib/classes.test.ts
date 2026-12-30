@@ -229,6 +229,13 @@ test('assigning the same class again hands out no second kit or skill picks', ()
   assert.equal(second.patch.inventory, undefined)
 })
 
+test('paths parked at level 1 carry what they grant at the level they are chosen', () => {
+  const cls: ClassDef = { ...ARBITER, subclassLevel: 3 }
+  const path: ClassDef = { ...ARBITER, name: 'Path', features: [{ feature_id: ARBITER.features[0].feature_id, when: 'level >= 3' }] }
+  const r = assignClass(char({ identity: { level: 1 } }), 'arbiter', cls, FEATURES, new Map(), {}, [{ id: 'p', data: path }])
+  assert.equal(r.patch.sheet?.pendingPath?.options[0].features.length, 2)
+})
+
 test('switching class clears the previous class grants but keeps everything else', () => {
   const first = assignClass(char(), 'arbiter', ARBITER, FEATURES)
   const withFeat = [...(first.patch.sheet?.features ?? []), { id: 'racial-1', name: 'Darkvision' }]

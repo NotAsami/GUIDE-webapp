@@ -392,8 +392,12 @@ export function snapshotPaths(
   shardTrees: Record<string, ShardTree> = {},
 ): PendingPath | null {
   if ((cls.subclassLevel ?? 0) <= 0 || !paths.length) return null
+  // Snapshot what the path gives at the level it is CHOSEN, not at the level the
+  // class was assigned, or a level-1 assign parks paths with no features.
+  const level = Math.max(character.identity?.level ?? 1, cls.subclassLevel ?? 1)
+  const atChoice = { ...character, identity: { ...character.identity, level } }
   const options: PendingPathOption[] = paths.map(p => {
-    const g = subclassGrants(character, p.id, p.data, featureData, shardTrees)
+    const g = subclassGrants(atChoice, p.id, p.data, featureData, shardTrees)
     return {
       id: p.id,
       name: p.data.name,
@@ -401,7 +405,9 @@ export function snapshotPaths(
       icon: p.data.icon,
       color: p.data.color,
       features: g.features,
-      ...(g.spellbook ? { spellbook: g.spellbook } : {}),
+      // A path that casts like its class has nothing to change, and writing the
+      // numbers from assign time would roll slots and save DC back.
+      ...(g.spellbook && p.data.caster !== cls.caster ? { spellbook: g.spellbook } : {}),
     }
   })
   return {
