@@ -6,10 +6,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import type {
-  CatalogClassRow, CatalogFeatureData, CatalogFeatureRow, CharacterRow, ClassDef,
+  CatalogClassRow, CatalogFeatureData, CatalogFeatureRow, CharacterRow, ClassDef, Spell,
 } from './database.types.ts'
 import {
-  ASI_LEVELS, asiUsed, effectiveCaster, hpGainOf, levelUpPatch, levelUpPlan, nextCurrentHp,
+  ASI_LEVELS, asiUsed, classSpellIds, hasAsi, effectiveCaster, hpGainOf, levelUpPatch, levelUpPlan, nextCurrentHp,
   pendingLevelStale, profForLevel, recallLevelPatch, releaseLevelPatch, resolveClass,
   takeLevelPatch,
 } from './levelup.ts'
@@ -608,4 +608,38 @@ test('levelUnlocks lists what an owned feature turns ON at the new level, and on
   assert.equal(at7[0].source, 'Pyromancer')
   assert.equal(at7[0].text, 'Fire Bolt is now a beam: 2d10 to every creature in a line.')
   assert.deepEqual(levelUnlocks(row, {}, 6), [], 'no level change, nothing turns on')
+})
+
+// ── spell shortlist and the feat-level lock ─────────────────────────────────
+
+test('feat levels: the ladder, plus Fighter and Rogue extras', () => {
+  assert.equal(hasAsi('Wizard', 4), true)
+  assert.equal(hasAsi('Wizard', 6), false)
+  assert.equal(hasAsi('Fighter', 6), true)
+  assert.equal(hasAsi('Rogue', 10), true)
+})
+
+test('an off-ladder level writes no ASI even if one is passed', () => {
+  const row = char({ identity: { class: 'Arbiter', level: 5 } } as Partial<CharacterRow>)
+  const out = levelUpPatch(row, plan(row), { ...NO_CHOICE, die: 5, asiAlloc: { str: 2 } })
+  assert.equal(out.sheet!.abilities!.str, 18)
+})
+
+test('the shortlist starts as the class spells castable at the new level', () => {
+  const lib = [
+    { id: 'c', data: { level: 0, tags: ['class:wizard'] } },
+    { id: 'four', data: { level: 4, tags: ['class:wizard'] } },
+    { id: 'five', data: { level: 5, tags: ['class:wizard'] } },
+    { id: 'other', data: { level: 1, tags: ['class:bard'] } },
+  ]
+  const p = plan(char({ identity: { class: 'Wizard', level: 6 } } as Partial<CharacterRow>))
+  assert.deepEqual(classSpellIds({ ...p, className: 'Wizard', caster: 'full', slotsTo: [4, 3, 3, 1], pactTo: null }, lib), ['c', 'four'])
+})
+
+test('taking a released level learns the picked spells once', () => {
+  const sp = (spell_id: string) => ({ id: `s-${spell_id}`, spell_id, name: spell_id, level: 1 }) as Spell
+  const row = char({ spellbook: { spellcasting: true, spells: [sp('old')] } } as Partial<CharacterRow>)
+  const released = { ...row, ...releaseLevelPatch(row, plan(row), [], 't', [sp('old'), sp('new')], 1) } as CharacterRow
+  const out = takeLevelPatch(released, released.sheet!.pendingLevel!, { ...NO_CHOICE, die: 5, spells: [sp('old'), sp('new')] })
+  assert.deepEqual(out.spellbook!.spells!.map(s => s.spell_id), ['old', 'new'])
 })
