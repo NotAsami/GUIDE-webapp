@@ -1,0 +1,62 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Hex aperture</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=EB+Garamond:ital@0;1&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#1d1d1d;--ink:#0e0e0e;--cyan:#00a6d6;--cyan-hot:#4dd6ff;--cyan-dim:#0d4a5e;--beige:#d4bf7d;--beige-mid:#a08f5a;--text:#dedede;--muted:#aaa}
+*{box-sizing:border-box;margin:0}
+html,body{width:1440px;height:900px;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#232220,#0e0e0e 75%);color:var(--text);font-family:'JetBrains Mono',monospace}
+/* placeholder dither: a 2x2 ordered checker under a density mask stands in for the canvas-dithered still */
+.dither{position:absolute;background:repeating-conic-gradient(var(--cyan-dim) 0 25%,transparent 0 50%) 0 0/3px 3px;opacity:.9}
+.scan{position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 3px);pointer-events:none}
+.vig{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 45%,rgba(0,0,0,.85));pointer-events:none}
+pre{font-family:'JetBrains Mono',monospace;color:var(--cyan);line-height:1;letter-spacing:0}
+.word{font-family:Cinzel,serif;font-weight:700;color:var(--beige);letter-spacing:.32em}
+.sys{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--cyan-hot)}
+.btn{display:inline-block;padding:14px 34px;font:600 12px/1 'JetBrains Mono',monospace;letter-spacing:.24em;text-transform:uppercase;color:var(--cyan-hot);--cut:9px;--edge:var(--cyan);--fill:linear-gradient(180deg,#102229,#0c161a)}
+/* chamfer frames, per docs/Chamfered_clip-path_corners_fix.md: two layers, never an inset box-shadow or border.
+   The fill IS the edge; ::before is the interior 1.5px in, its cut 1px smaller so the diagonal matches the straight edges. */
+.fr{position:relative;isolation:isolate;background:var(--edge);clip-path:polygon(var(--cut) 0,100% 0,100% calc(100% - var(--cut)),calc(100% - var(--cut)) 100%,0 100%,0 var(--cut))}
+.fr::before{content:"";position:absolute;inset:1.5px;z-index:-1;background:var(--fill);clip-path:polygon(calc(var(--cut) - 1px) 0,100% 0,100% calc(100% - calc(var(--cut) - 1px)),calc(100% - calc(var(--cut) - 1px)) 100%,0 100%,0 calc(var(--cut) - 1px))}
+
+.tele{position:absolute;font-size:8px;letter-spacing:.18em;color:var(--beige-mid);text-transform:uppercase}
+</style></head><body>
+<div class="dither" style="inset:0;-webkit-mask-image:radial-gradient(circle at 50% 42%,transparent 210px,#000 260px,transparent 640px)"></div>
+<div style="position:absolute;left:470px;top:70px;width:500px;height:520px;background:var(--cyan);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)"></div>
+<div style="position:absolute;left:472px;top:72.5px;width:496px;height:515px;background:#050a0c;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);overflow:hidden"><pre style="font-size:9px;padding:120px 0 0 34px">          ..          ..          ..          ..          ..          ..          ..
+      ..          ..          ..          ..          ..          ..          ..
+   ..          ..     .........................            ........        ..          .
+.          ..       .-*%%%@@@@@@@@@@@%%%%%%%%%%%%%%%%%%%%%%%%%%%%%*-.  ...         ...
+        ..         :=#@*=--------------------:::::::::::::::::::=*@#=:          ..
+    ..            -*%#+-  ...................                    :+#%*-.    ...
+ ..          .  :=#%*=.   .......................                 .=*%#=:            ..
+         ..    -+%#+:      .........................                :+#%*-.      ...
+      ..     :=#%*-.       ....:::::--------::::::::::.....          .=*%#=:  ..
+  ..        -+%#+:          .:-=+++++++******+++++++++===-:.           :+#%*-.        ..
+.         :=#%*-.          .:-=+++=+++++++++++++++++====++=-:.          .-*%#=:    ..
+        .-*%#+:           .:-=+==-::::::-----------:::--=++=-:.           :+#%*-.
+    .  :+#@*=.           .:-===-::..:::::------------::--=+++=-:.          .-*%#=:
+..   .-*%%+-           .:-===-::.....:::::------------:::-==++=-:.           :+#%*-. ..
+    :+#@#=:......    ..:-==-::.  .....::::--------------::--=+++=-:.          .-*%#=:
+  .-*@%+-............:-=+=-:.     .....::::---------------::-==++=-:.           :+#%*-.
+ :+#@#=:...........:-=++=-:.       .....::::---------------::--=+++=-:.          .-*%#=:
+-*%%+-...........:-=+++=-:.         .....::::----------------::-==++=-:.           :+#%*
+ :=#@*=:..........:--=++=-:..         .....:::::--------------==+*+=-:..         .-*%#=:
+  .-*%%+-...........:-=+*+=-:..         .....::::::---------==+**+=-:...        :+#%+-
+..  :=#@*=:..........:-==++=-:...         ......::::::::---=+***+=-:.....     .-*%#=:
+     .-*%%+-...........:-=+*+=-:...         ......:::::::-=+*#*+=-:......    :+#%+-
+       :=#@*=:..........:-==++=-:...           ......:::-=+**+=-:::....... .=*@#=:
+ ...    .-*%%+-...........:-=+*+=-:....        .......:-=+*+=-:::.........-+#%*-      ..
+          :=#@*=:..........:-==++====----------------===++=--:..........:=*@#=:   ..
+      ...  .-*%%+-..........::-=++++=====================--:...........-+%%*-. ..
+   ..        :=#@*=:.........::::::::::..............................:=#@#+:           .
+..         .. .-*%%+-....................                   ........-+%@*-.         ..
+        ..      :=#@*=:..................                         :=*@#+:       ..
+    ...          .-*%#+-................                         -+#%*-.     ..
+ ..          ..    :=#@*=-------------------::::::::::::::::::::=*@#=:   ..          ..
+         ...        .-*%%%%%%@@@@@@@@@@@%%%%%%%%%%%%%%%%%%%%%%%%%%*-. ..          ..
+      ..          ..  ...............................            ..           ..
+  ...          ..          ..          ..          ..          ..          ..          .</pre></div>
+<div style="position:absolute;left:0;width:1440px;top:640px;text-align:center">
+  <div class="word" style="font-size:46px">G.U.I.D.E.</div>
+  <div class="sys" style="margin-top:20px">Link layer ready · 1 node in range</div>
+  <div style="margin-top:28px"><span class="btn fr">Establish link</span></div></div>
+<div class="tele" style="left:48px;top:40px">boot · 00:00:03.2</div><div class="tele" style="right:48px;top:40px">aperture 1 / 1</div><div class="scan"></div><div class="vig"></div></body></html>

@@ -1,0 +1,68 @@
+/* The title backdrop (direction 7): one scene cut into sky / band / lake.
+   --band-h sizes the letterbox band; the sky fills above it, the lake below,
+   and the scene functions are told each surface's height over the band's so
+   the light carries across without a seam. */
+.scene {
+  --band-h: min(42vw, 52vh);
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  background: #000;
+  transition: opacity var(--dur-slide) var(--ease-out);
+}
+/* Portrait: a taller band, so the die (centred there) has room. */
+@media (max-aspect-ratio: 4/5) {
+  .scene { --band-h: 34vh; }
+}
+.dim { opacity: .5; }
+
+.scene canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+.sky, .band, .lake { position: absolute; left: 0; right: 0; }
+.sky  { top: 0; height: calc(50% - var(--band-h) * .58); }
+.band { top: calc(50% - var(--band-h) * .58); height: var(--band-h); }
+.lake { top: calc(50% + var(--band-h) * .42); bottom: 0; }
+
+.edge, .glints {
+  position: absolute;
+  left: 0;
+  right: 0;
+  margin: 0;
+  overflow: hidden;
+  white-space: pre;
+  pointer-events: none;
+  font-family: var(--font-mono);
+  line-height: 1;
+}
+/* The film's perforation, along the top edge of the screen. */
+.edge {
+  top: 0;
+  height: 14px;
+  font-size: 10px;
+  color: var(--cyan);
+  opacity: .6;
+}
+/* Glints on the lake: beige where the die's light lands, cooling to violet,
+   gone before the title row so the wordmark stays readable. */
+.glints {
+  top: calc(50% + var(--band-h) * .42);
+  bottom: 0;
+  font-size: clamp(7px, .55vw, 11px);
+  color: transparent;
+  background-image: linear-gradient(var(--beige), var(--cyan) 30%, var(--violet) 70%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  opacity: .8;
+  -webkit-mask-image: linear-gradient(#000 35%, transparent 80%);
+  mask-image: linear-gradient(#000 35%, transparent 80%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene { transition: none; }
+}

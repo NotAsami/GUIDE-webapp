@@ -1,0 +1,50 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Tour step sketch</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#1d1d1d;--bg2:#161616;--cyan:#00a6d6;--cyan-hot:#4dd6ff;--beige:#d4bf7d;--beige-mid:#a08f5a;--text:#dedede;--muted:#aaa}
+*{box-sizing:border-box;margin:0}
+html,body{width:1440px;height:900px;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#232220,#0e0e0e 75%);color:var(--text);font-family:'JetBrains Mono',monospace}
+.top{position:absolute;left:0;right:0;top:0;height:76px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 36px;background:linear-gradient(#0f0f0ff2,#161616eb);border-bottom:1px solid var(--beige)}
+.stat{display:inline-flex;flex-direction:column;gap:4px;margin-right:28px;min-width:110px}
+.num{font-family:Cinzel,serif;font-size:22px;color:var(--beige)}.lab{font-size:10.5px;letter-spacing:.12em;color:var(--cyan);text-transform:uppercase}
+.bar{height:2px;background:#d4bf7d33}.bar i{display:block;height:2px;width:35%;background:var(--beige)}
+.name{font-family:Cinzel,serif;font-size:18px;letter-spacing:.4em;color:var(--beige);text-align:center}.sub{font-size:10.5px;letter-spacing:.12em;color:var(--muted);text-align:center;margin-top:6px}
+.right{display:flex;justify-content:flex-end;gap:22px;align-items:baseline}
+.blk{display:flex;gap:10px;align-items:baseline}.ic{font-family:Cinzel,serif;color:var(--beige);font-size:20px}.val{font-family:Cinzel,serif;color:var(--beige);font-size:18px}.blk .lab{color:var(--muted)}
+.page{position:absolute;left:60px;right:60px;top:120px;bottom:90px;display:grid;grid-template-columns:repeat(3,1fr);gap:28px}
+.card{--cut:12px;--edge:#d4bf7d40;--fill:#161616}
+.bot{position:absolute;left:0;right:0;bottom:0;height:52px;border-top:1px solid #d4bf7d55;background:#111}
+/* the tour: one dimmer with a cut-out moved by transform, and a callout */
+.spot{position:absolute;left:0;top:0;width:212px;height:52px;transform:translate(892px,12px);box-shadow:0 0 0 2000px rgba(6,8,9,.74),0 0 0 1.5px var(--cyan),0 0 24px rgba(0,166,214,.45);clip-path:none}
+.call{position:absolute;left:820px;top:86px;width:360px;padding:20px 22px 18px;--cut:10px;--edge:var(--cyan);--fill:linear-gradient(180deg,#0f1c21,#0b1316)}
+/* chamfer frames, per docs/Chamfered_clip-path_corners_fix.md: two layers, never an inset box-shadow or border.
+   The fill IS the edge; ::before is the interior 1.5px in, its cut 1px smaller so the diagonal matches the straight edges. */
+.fr{position:relative;isolation:isolate;background:var(--edge);clip-path:polygon(var(--cut) 0,100% 0,100% calc(100% - var(--cut)),calc(100% - var(--cut)) 100%,0 100%,0 var(--cut))}
+.fr::before{content:"";position:absolute;inset:1.5px;z-index:-1;background:var(--fill);clip-path:polygon(calc(var(--cut) - 1px) 0,100% 0,100% calc(100% - calc(var(--cut) - 1px)),calc(100% - calc(var(--cut) - 1px)) 100%,0 100%,0 calc(var(--cut) - 1px))}
+
+.k{font-size:10.5px;letter-spacing:.2em;color:var(--cyan);text-transform:uppercase;display:flex;justify-content:space-between}
+.t{font-size:15px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--cyan-hot);margin-top:12px}
+.b{font-size:12.5px;line-height:1.65;color:var(--text);margin-top:8px}
+.row{display:flex;gap:8px;margin-top:18px}
+.btn{flex:1;text-align:center;padding:10px 0;font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;--cut:6px}
+.ghost{color:var(--beige);--edge:#d4bf7d88;--fill:#14130f}.go{color:#fff;--edge:var(--cyan);--fill:linear-gradient(180deg,#123744,#0c1f26)}
+.dots{display:flex;gap:5px;margin-top:16px}.dots i{width:14px;height:2px;background:#00a6d644}.dots i.on{background:var(--cyan-hot)}
+.note{position:absolute;left:60px;bottom:66px;font-size:9px;letter-spacing:.16em;color:#a08f5a;text-transform:uppercase}
+</style></head><body>
+<div class="top">
+  <div><span class="stat"><span class="num">01 <span class="lab">Level</span></span><span class="bar"><i></i></span></span><span class="stat"><span class="num">40 <span class="lab">Reputation</span></span><span class="bar"><i style="width:40%"></i></span></span></div>
+  <div><div class="name">TEST RECRUIT</div><div class="sub">— / — / LV 1</div></div>
+  <div class="right"><span class="blk"><span class="ic">♥</span><span class="val">0 / 0</span><span class="lab">HP</span></span><span class="blk"><span class="ic">⚖</span><span class="val">0 / 150</span><span class="lab">Burden</span></span><span class="blk"><span class="ic">⊙</span><span class="val">0</span><span class="lab">Gold</span></span></div>
+</div>
+<div class="page"><div class="card fr"></div><div class="card fr"></div><div class="card fr"></div></div>
+<div class="bot"></div>
+<div class="spot"></div>
+<div class="call fr" role="dialog" aria-label="Orientation">
+  <div class="k"><span>Orientation</span><span>01 / 09</span></div>
+  <div class="t">Vitals</div>
+  <div class="b">Current and maximum hit points. Select to record damage, healing or temporary hit points.</div>
+  <div class="dots"><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="row"><span class="btn ghost fr">End</span><span class="btn ghost fr">Back</span><span class="btn go fr">Next</span></div>
+</div>
+<div class="note">Sketch · step 1 of the player walk on a blank level-1 character · the next step slides in from the right</div>
+</body></html>

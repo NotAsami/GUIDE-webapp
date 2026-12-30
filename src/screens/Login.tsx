@@ -1,12 +1,17 @@
-import { FormEvent, useEffect, useState } from 'react'
+import { FormEvent, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
+import { TitleScene } from '../components/TitleScene'
 import styles from './Login.module.css'
 
 /** Seconds the resend button stays shut after a link goes out. Supabase
  *  rate-limits the OTP endpoint anyway; this makes the wait visible instead of
  *  spending it on a request that comes back refused. */
 const RESEND_COOLDOWN = 30
+
+/** A refusal shakes the card once per refusal (in px, over --dur-shake). */
+const SHAKE = [0, -10, 10, -6, 6, -3, 0].map(x => ({ transform: `translateX(${x}px)` }))
+const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
 export function Login() {
   const { session, signInWithEmail, loading } = useAuth()
@@ -16,6 +21,12 @@ export function Login() {
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [cooldown, setCooldown] = useState(0)
+  // The title comes first; "Establish link" slides to the form, "Back" slides
+  // back. `dir` is the way the last move travelled, so the new pane enters from it.
+  const [view, setView] = useState<'title' | 'form'>('title')
+  const [dir, setDir] = useState<1 | -1>(1)
+  const card = useRef<HTMLFormElement>(null)
+  const go = (to: 'title' | 'form') => { setDir(to === 'form' ? 1 : -1); setView(to) }
 
   useEffect(() => {
     if (!loading && session) nav('/', { replace: true })
@@ -32,8 +43,10 @@ export function Login() {
     setError(null)
     const { error: err } = await signInWithEmail(email.trim())
     setBusy(false)
-    if (err) setError(err.message)
-    else { setSent(true); setCooldown(RESEND_COOLDOWN) }
+    if (err) {
+      setError(err.message)
+      if (!reducedMotion()) card.current?.animate(SHAKE, { duration: 360, easing: 'ease-out' })
+    } else { setSent(true); setCooldown(RESEND_COOLDOWN) }
   }
 
   async function onSubmit(e: FormEvent) {
@@ -43,35 +56,26 @@ export function Login() {
 
   return (
     <>
-      <div className="stage" />
+      <TitleScene dim={view === 'form' || sent} />
       <div className="scanlines" />
       <div className="vignette" />
 
-      <div className={styles.sigil} aria-hidden="true">
-        <svg width="760" height="760" viewBox="0 0 640 640" fill="none">
-          <circle cx="320" cy="320" r="280" stroke="currentColor" strokeWidth="1.4" strokeDasharray="2 10" />
-          <circle cx="320" cy="320" r="248" stroke="currentColor" strokeWidth="0.8" />
-          <circle cx="320" cy="320" r="196" stroke="currentColor" strokeWidth="0.8" strokeDasharray="26 14" />
-          <circle cx="320" cy="320" r="132" stroke="currentColor" strokeWidth="1.2" strokeDasharray="60 24" />
-          <path d="M320 188 L434 254 L434 386 L320 452 L206 386 L206 254 Z" stroke="currentColor" strokeWidth="1.4" />
-          <path d="M320 236 L392 278 L392 362 L320 404 L248 362 L248 278 Z" stroke="currentColor" strokeWidth="0.8" />
-          <path d="M320 292 L348 320 L320 348 L292 320 Z" fill="currentColor" />
-          <path d="M40 320 L180 320 M460 320 L600 320" stroke="currentColor" strokeWidth="0.8" strokeDasharray="4 8" />
-        </svg>
-      </div>
-
-      <span className={`${styles.corner} ${styles.tl}`} />
-      <span className={`${styles.corner} ${styles.tr}`} />
-      <span className={`${styles.corner} ${styles.bl}`} />
-      <span className={`${styles.corner} ${styles.br}`} />
-
       <div className={`${styles.telemetry} ${styles.telTop}`} aria-hidden="true">
-        <span><b>G.U.I.D.E.</b> &nbsp;//&nbsp; v 2.4.7 &nbsp;//&nbsp; Castella Mainframe</span>
-        <span>Auth gate &nbsp;//&nbsp; <i>{sent ? 'link sent' : 'link closed'}</i></span>
+        <span><b>G.U.I.D.E.</b> &nbsp;//&nbsp; Auth gate</span>
+        <span><i>{sent ? 'link sent' : 'link closed'}</i></span>
       </div>
 
-      <div className={styles.wrap}>
-        <form onSubmit={onSubmit} className={`${styles.card} ${sent ? styles.dispatched : ''}`}>
+      {view === 'title' && !sent ? (
+        <main className={`${styles.title} ${dir < 0 ? styles.fromLeft : ''}`}>
+          <h1 className={styles.word}>G.U.I.D.E.</h1>
+          <div className={styles.status}>Relay open · awaiting link<span className={styles.cur} aria-hidden="true" /></div>
+          <button type="button" className={`${styles.submit} ${styles.establish}`} onClick={() => go('form')} autoFocus>
+            Establish link
+          </button>
+        </main>
+      ) : (
+      <div className={`${styles.wrap} ${styles.pane}`}>
+        <form ref={card} onSubmit={onSubmit} className={`${styles.card} ${sent ? styles.dispatched : ''}`}>
           {!sent && (
             <>
               <div className={styles.kicker}>
@@ -169,15 +173,14 @@ export function Login() {
                 </svg>
                 Open the link in this browser
               </div>
+              <button type="button" className={`${styles.linkBtn} ${styles.back}`} onClick={() => go('title')}>
+                Back
+              </button>
             </>
           )}
         </form>
       </div>
-
-      <div className={`${styles.telemetry} ${styles.telBottom}`} aria-hidden="true">
-        <span>{sent ? 'Awaiting link' : 'No session bound'} &nbsp;//&nbsp; awaiting credential</span>
-        <span>Single use &nbsp;//&nbsp; same browser</span>
-      </div>
+      )}
     </>
   )
 }
