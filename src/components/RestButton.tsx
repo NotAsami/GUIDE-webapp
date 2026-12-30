@@ -96,7 +96,7 @@ export function RestButton({ character, updateSections, shardTrees = {} }: Props
 
   return (
     <>
-      <button ref={btnRef} type="button" className={styles.restBtn} onClick={openModal}>
+      <button ref={btnRef} type="button" className={styles.restBtn} data-tour="rest" onClick={openModal}>
         <i className="fa-solid fa-moon" aria-hidden="true" /> Rest
       </button>
 

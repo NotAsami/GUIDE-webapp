@@ -98,7 +98,7 @@ export function HpControl({ character, effMax, updateSections }: Props) {
   return (
     <div className={styles.wrap}>
       <button
-        ref={pillRef} type="button" className={`${layout.hpBlock} ${styles.pill}`}
+        ref={pillRef} type="button" data-tour="hp" className={`${layout.hpBlock} ${styles.pill}`}
         aria-haspopup="dialog" aria-expanded={open}
         aria-label={`Hit points ${hp.current} of ${effMax}${temp ? `, ${temp} temporary` : ''}. Adjust`}
         onClick={toggle}
