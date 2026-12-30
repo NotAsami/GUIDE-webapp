@@ -242,6 +242,10 @@ export type PendingLevel = {
    *  read. `prereqMet` checks against the character row, not the catalog, so
    *  this is all the feat step needs. */
   feats: CatalogFeatureRow[]
+  /** The DM's spell shortlist, snapshotted for the same reason `feats` is, and
+   *  how many of them the player may take. */
+  spells?: Spell[]
+  spellPicks?: number
   /** ISO timestamp, for the DM's waiting list and the card's line. */
   releasedAt: string
 }

@@ -64,7 +64,7 @@ import { consumeArmed, scopedVars, setDmVars, type VarRow } from '../lib/graphSt
 import { useDmHandouts } from '../lib/handouts'
 import { kitChoices, legacyKitText, resolvePool } from '../lib/kit'
 import {
-  hpGainOf, levelUpPatch, levelUpPlan, pendingLevelStale, recallLevelPatch, releaseLevelPatch,
+  classSpellIds, hpGainOf, levelUpPatch, levelUpPlan, pendingLevelStale, recallLevelPatch, releaseLevelPatch,
   type LevelUpChoices, type LevelUpPlan,
 } from '../lib/levelup'
 import { chanceOfNothing, expectedYield, poolItems, rollLoot } from '../lib/loot'
@@ -345,6 +345,9 @@ export function OperatorConsole() {
      minimize — an abandoned advancement has written nothing, so there is no
      half-finished state worth parking. */
   const [levelUp, setLevelUp] = useState(false)
+  /* Spell shortlists not yet released, by character. Here so "open level-up
+     here" offers the same list a release would. */
+  const [spellDrafts, setSpellDrafts] = useState<Record<string, SpellDraft>>({})
 
   /** Roll a table and park the result, CLOSED. Only hits are stored: the party
    *  sees what is in the container, and a miss is not in the container. */
@@ -473,6 +476,16 @@ export function OperatorConsole() {
       feats: featureLib.features.filter(f => f.data?.published && f.data.category === 'feat'),
     }
   })()
+
+  /* Falls back to what is already out, so a re-release starts from it. */
+  const out = selectedRow?.sheet?.pendingLevel
+  const draftKey = `${selectedRow?.id}:${advance?.plan.fromLevel}`
+  const spellDraft: SpellDraft = spellDrafts[draftKey] ?? (out?.spells
+    ? { ids: out.spells.flatMap(s => s.spell_id ?? []), picks: out.spellPicks ?? 1 }
+    : { ids: advance ? classSpellIds(advance.plan, spellLib.spells) : [], picks: 1 })
+  const shortlist = !advance || advance.plan.caster === 'none'
+    ? []
+    : spellLib.spells.filter(s => spellDraft.ids.includes(s.id)).map(spellSnapshot)
 
   function openPrep() {
     setView('prep')
@@ -779,6 +792,8 @@ export function OperatorConsole() {
                     key={selectedRow.id} row={selectedRow} party={party} advance={advance}
                     onUpdate={(id, patch) => updateCharacter(id, patch)}
                     onWalkHere={() => setLevelUp(true)}
+                    spellLib={spellLib.spells} shortlist={shortlist} draft={spellDraft}
+                    onDraft={d => setSpellDrafts(all => ({ ...all, [draftKey]: d }))}
                     log={log}
                   />
                 ) : charTab === 'lore' ? (
@@ -912,6 +927,7 @@ export function OperatorConsole() {
             .map(k => `+${choices.asiAlloc[k]} ${ABILITY_ABBR[k].toUpperCase()}`)
           if (asi.length) bits.push(`ASI ${asi.join(', ')}`)
           if (choices.feat) bits.push(`feat: ${choices.feat.data.name}`)
+          if (choices.spells?.length) bits.push(`spells: ${choices.spells.map(s => s.name).join(', ')}`)
           if (choices.featureIds.length) {
             bits.push(`${choices.featureIds.length} feature${choices.featureIds.length > 1 ? 's' : ''}`)
           }
@@ -928,6 +944,8 @@ export function OperatorConsole() {
             key={selectedRow.id}
             plan={plan}
             feats={feats}
+            spells={shortlist}
+            spellPicks={spellDraft.picks}
             row={selectedRow}
             shardTrees={shardCatalog}
             hp={{ current: hp.current ?? 0, max: hp.max ?? 0 }}
@@ -1275,7 +1293,7 @@ function GrantBar({ members, items, effectLib, onGrantItem, onApplyEffect }: {
  * — that would need a broadcast or a breadcrumb, and neither is worth a new
  * channel or dead state on the row (docs/GUIDE_Codex_Deferred.md).
  */
-function AdvancementTab({ row, party, advance, onUpdate, onWalkHere, log }: {
+function AdvancementTab({ row, party, advance, spellLib, shortlist, draft, onDraft, onUpdate, onWalkHere, log }: {
   row: CharacterRow
   /** The whole party, so "out with the players" can list every open release —
    *  a DM chasing one does not want to click through four characters first. */
@@ -1283,6 +1301,10 @@ function AdvancementTab({ row, party, advance, onUpdate, onWalkHere, log }: {
   advance: { plan: LevelUpPlan; feats: CatalogFeatureRow[] } | null
   onUpdate: (id: string, patch: CharacterUpdate) => Promise<boolean>
   onWalkHere: () => void
+  spellLib: CatalogSpellRow[]
+  shortlist: Spell[]
+  draft: SpellDraft
+  onDraft: (d: SpellDraft) => void
   log: (node: ReactNode, kind?: 'cyan' | 'danger') => void
 }) {
   const [busy, setBusy] = useState(false)
@@ -1295,7 +1317,7 @@ function AdvancementTab({ row, party, advance, onUpdate, onWalkHere, log }: {
   const release = async () => {
     if (busy) return
     setBusy(true)
-    const ok = await onUpdate(row.id, releaseLevelPatch(row, plan, feats))
+    const ok = await onUpdate(row.id, releaseLevelPatch(row, plan, feats, undefined, shortlist, draft.picks))
     if (ok) {
       log(
         <>Released <span className={styles.obj}>L{plan.toLevel}</span> to{' '}
@@ -1377,6 +1399,10 @@ function AdvancementTab({ row, party, advance, onUpdate, onWalkHere, log }: {
                   </span>
                 </div>
               </div>
+            )}
+
+            {plan.caster !== 'none' && (
+              <SpellShortlist spellLib={spellLib} known={row.spellbook?.spells ?? []} draft={draft} onDraft={onDraft} />
             )}
 
             <div className={styles.advActs}>
@@ -4421,6 +4447,67 @@ function spellSnapshot(row: CatalogSpellRow): Spell {
     spell_id: row.id,
     prepared: row.data.level === 0,
   }
+}
+
+type SpellDraft = { ids: string[]; picks: number }
+
+/** The spells a level offers, and how many of them may be taken. */
+function SpellShortlist({ spellLib, known, draft, onDraft }: {
+  spellLib: CatalogSpellRow[]
+  known: Spell[]
+  draft: SpellDraft
+  onDraft: (d: SpellDraft) => void
+}) {
+  const [query, setQuery] = useState('')
+  const q = query.trim().toLowerCase()
+  const have = new Set(known.map(s => s.spell_id))
+  const open = spellLib.filter(sp => !have.has(sp.id))
+  // Ticked rows first, and they stay visible through a search.
+  const ticked = open.filter(sp => draft.ids.includes(sp.id))
+  const rest = open.filter(sp => !draft.ids.includes(sp.id) && (!q
+    || [sp.data?.name, sp.data?.school, spellLevelLabel(sp.data?.level ?? 0)].some(v => (v ?? '').toLowerCase().includes(q))))
+  const flip = (id: string) =>
+    onDraft({ ...draft, ids: draft.ids.includes(id) ? draft.ids.filter(x => x !== id) : [...draft.ids, id] })
+
+  return (
+    <div className={styles.advSpells}>
+      <div className={styles.advPicks}>
+        <span className={styles.fieldLab}>Spells to offer · {ticked.length} shortlisted</span>
+        {ticked.length > 0 && (
+          <button type="button" className={cx(styles.btn, styles.ghost, styles.sm)} onClick={() => onDraft({ ...draft, ids: [] })}>
+            <span className={styles.bf} /><span className={styles.bi}>Clear</span>
+          </button>
+        )}
+      </div>
+      <div className={styles.searchWrap}>
+        <i className="fa-solid fa-magnifying-glass" />
+        <input className={styles.searchIn} aria-label="Search spells to offer" value={query}
+          onChange={e => setQuery(e.target.value)} placeholder="Search spells by name, school or level…" />
+      </div>
+      <div className={styles.catList}>
+        {[...ticked, ...rest].map(sp => {
+          const sel = draft.ids.includes(sp.id)
+          return (
+            <button key={sp.id} type="button" aria-pressed={sel} className={cx(styles.catItem, sel && styles.sel)} onClick={() => flip(sp.id)}>
+              <span className={styles.ciIc} style={{ color: sp.data?.iconColor || 'var(--cyan)' }}>
+                <Icon name={sel ? 'fa-check' : sp.data?.icon || SPELL_SCHOOL_ICON[sp.data?.school ?? 'Evocation']} />
+              </span>
+              <span className={styles.ciTx}>
+                <span className={styles.ciNm}>{sp.data?.name ?? 'Untitled'}</span>
+                <span className={styles.ciTy}>{sp.data?.school ?? '—'}</span>
+              </span>
+              <span className={styles.ciRar} style={{ color: 'var(--muted)' }}>{spellLevelLabel(sp.data?.level ?? 0)}</span>
+            </button>
+          )
+        })}
+      </div>
+      <label className={styles.advPicks}>
+        <span className={styles.fieldLab}>Player picks</span>
+        <input type="number" min={0} max={20} className={styles.searchIn} value={draft.picks}
+          onChange={e => onDraft({ ...draft, picks: Math.max(0, Math.min(20, Math.floor(Number(e.target.value)) || 0)) })} />
+      </label>
+    </div>
+  )
 }
 
 /** Grant Spell (Actions card I): copies a library spell onto

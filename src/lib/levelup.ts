@@ -37,7 +37,7 @@ import type { ExprScope } from './engine/index.ts'
 import type {
   AbilityKey, CatalogClassRow, CatalogFeatureData, CatalogFeatureRow, CharacterRow,
   CharacterUpdate, ClassCasterType, ClassDef, Feature, FeatureOffer, GraphOp, HP, LevelUpPlan,
-  PendingLevel, ShardTree, SpellSlot,
+  PendingLevel, ShardTree, Spell, SpellSlot,
 } from './database.types.ts'
 
 /* `LevelUpPlan` and `FeatureOffer` live in database.types.ts: releasing a level
@@ -46,13 +46,23 @@ import type {
    a second import path for the same type is a papercut, not a boundary. */
 export type { FeatureOffer, LevelUpPlan, PendingLevel }
 
-/** The SRD's standard ability-score-improvement ladder.
- *
- *  ADVISORY, never a gate. Every class in the catalog authors ASI as one
- *  feature reference gated `level >= 4`, so the DATA cannot say which levels are
- *  ASI levels — and a Fighter (6, 14) or Rogue (10) has more than these five.
- *  The overlay's step is always open; this only decides which tag it wears. */
+/** The SRD's ability-score-improvement ladder, and the classes that get more.
+ *  Held here because the catalog cannot say which levels grant one. A homebrew
+ *  class gets the standard ladder. */
 export const ASI_LEVELS = [4, 8, 12, 16, 19]
+const EXTRA_ASI: Record<string, number[]> = { fighter: [6, 14], rogue: [10] }
+
+export const hasAsi = (className: string, level: number) =>
+  ASI_LEVELS.includes(level) || !!EXTRA_ASI[className.trim().toLowerCase()]?.includes(level)
+
+/** The class's own spells castable at the new level (cantrips included), read
+ *  from the catalog's "class:<name>" tags — where a shortlist starts. */
+export function classSpellIds(plan: LevelUpPlan, spells: { id: string; data: { level: number; tags?: string[] } }[]) {
+  if (plan.caster === 'none') return []
+  const max = plan.pactTo?.level ?? plan.slotsTo.reduce((m, n, i) => (n ? i + 1 : m), 0)
+  const tag = `class:${plan.className.trim().toLowerCase()}`
+  return spells.filter(s => s.data.level <= max && s.data.tags?.includes(tag)).map(s => s.id)
+}
 
 /** Proficiency bonus for a total character level — the SRD step function.
  *  The FIRST derivation of it in the codebase: `dnd.ts proficiency()` reads the
@@ -114,6 +124,8 @@ export type LevelUpChoices = {
   feat: CatalogFeatureRow | null
   /** Offer ids the DM left checked. */
   featureIds: string[]
+  /** Spells taken from the DM's shortlist. */
+  spells?: Spell[]
 }
 
 const ABILS: AbilityKey[] = ['str', 'dex', 'con', 'int', 'wis', 'cha']
@@ -284,8 +296,11 @@ export function releaseLevelPatch(
   plan: LevelUpPlan,
   feats: CatalogFeatureRow[],
   releasedAt = new Date().toISOString(),
+  spells: Spell[] = [],
+  spellPicks = 0,
 ): CharacterUpdate {
-  return { sheet: { ...(row.sheet ?? {}), pendingLevel: { plan, feats, releasedAt } } }
+  const offer = spells.length && spellPicks > 0 ? { spells, spellPicks } : {}
+  return { sheet: { ...(row.sheet ?? {}), pendingLevel: { plan, feats, releasedAt, ...offer } } }
 }
 
 /** Pull an untaken level back. Nothing was written, so nothing is undone. */
@@ -369,8 +384,9 @@ export function levelUpPatch(
   // Abilities — the ASI writes the BASE score, the same one the Ability Scores
   // card edits. A racial/feature "+2 DEX" is a graph boost layered on read, and
   // stays that way.
+  const asi = hasAsi(plan.className, plan.toLevel)
   let nextAbilities = sheet.abilities
-  const bumped = ABILS.filter(k => (choices.asiAlloc[k] ?? 0) > 0)
+  const bumped = asi ? ABILS.filter(k => (choices.asiAlloc[k] ?? 0) > 0) : []
   if (bumped.length && nextAbilities) {
     const next = { ...nextAbilities }
     for (const k of bumped) next[k] = Math.min(20, next[k] + (choices.asiAlloc[k] ?? 0))
@@ -398,7 +414,7 @@ export function levelUpPatch(
   const grants: Feature[] = candidates
     .filter(o => prereqMet(o.data.prerequisite, batchSheet, shardTrees).ok)
     .map(o => ({ ...o.data, id: o.id, feature_id: o.featureId, source: o.source, level: plan.toLevel }))
-  if (choices.feat) grants.push({ ...featureSnapshot(choices.feat), kind: 'levelup', level: plan.toLevel })
+  if (asi && choices.feat) grants.push({ ...featureSnapshot(choices.feat), kind: 'levelup', level: plan.toLevel })
 
   const nextSheet = {
     ...sheet,
@@ -421,8 +437,13 @@ export function levelUpPatch(
     expended: Math.min(prev.get(i + 1)?.expended ?? 0, total),
   }))
 
+  // Skip anything granted since the shortlist was made.
+  const known = new Set((sb.spells ?? []).map(s => s.spell_id))
+  const learned = (choices.spells ?? []).filter(s => !known.has(s.spell_id))
+
   const spellbookPatch = {
     ...(writeSlots ? { slots } : {}),
+    ...(learned.length ? { spells: [...(sb.spells ?? []), ...learned] } : {}),
     ...(plan.castWritable && plan.castTo ? { saveDC: plan.castTo.saveDC, attackBonus: plan.castTo.attackBonus } : {}),
   }
 
