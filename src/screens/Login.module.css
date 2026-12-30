@@ -367,7 +367,7 @@
    The wordmark row sits on the lake, under the letterbox band. "Establish
    link" is the form's own .submit (its chamfer recipe), sized to its label. */
 .title {
-  position: fixed;
+  position: absolute;
   left: 0;
   right: 0;
   bottom: 9vh;
@@ -418,6 +418,34 @@
 .back { align-self: center; margin-top: 6px; padding: 8px 0; color: var(--beige-mid); border-bottom-color: transparent; }
 .back:hover { color: var(--cyan-hot); }
 
+/* The public page: the title fills the first screen, the description scrolls
+   up over the scene below it. */
+.landing { position: fixed; inset: 0; z-index: 100; overflow-y: auto; scroll-behavior: smooth; }
+.hero { position: relative; height: 100%; min-height: 420px; }
+.more { position: absolute; bottom: 2vh; left: 50%; translate: -50% 0; padding: 6px 0; white-space: nowrap; text-decoration: none; }
+.about {
+  padding: 72px 24px 48px;
+  background: color-mix(in srgb, var(--bg) 96%, transparent);
+  border-top: 1.5px solid var(--beige-dim);
+  text-align: center;
+}
+.about h2 { margin: 0; font-family: var(--font-display); font-size: 22px; font-weight: 600; letter-spacing: .16em; color: var(--beige); }
+.lead { max-width: 620px; margin: 18px auto 0; font-size: 18px; line-height: 1.55; }
+.about ul {
+  max-width: 920px;
+  margin: 48px auto 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
+  gap: 32px 48px;
+  text-align: left;
+}
+.about li { padding-top: 14px; border-top: 1.5px solid color-mix(in srgb, var(--beige) 28%, transparent); }
+.about h3 { margin: 0; font-family: var(--font-mono); font-size: var(--fs-kicker); letter-spacing: var(--ls-kicker); text-transform: uppercase; color: var(--cyan-hot); }
+.about li p { margin: 8px 0 0; font-size: 16px; line-height: 1.55; }
+.credits { max-width: 620px; margin: 56px auto 0; font-size: 13px; color: var(--muted); }
+
 /* The form pane slides in from the way the move travelled. */
 .pane { animation: fromRight var(--dur-slide) var(--ease-out); }
 
@@ -435,5 +463,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .title, .title.fromLeft, .pane, .cur { animation: none; }
+  .landing { scroll-behavior: auto; }
   .submit:active:not(:disabled), .linkBtn:active:not(:disabled) { scale: none; }
 }

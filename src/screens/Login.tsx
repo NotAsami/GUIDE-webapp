@@ -9,6 +9,15 @@ import styles from './Login.module.css'
  *  spending it on a request that comes back refused. */
 const RESEND_COOLDOWN = 30
 
+/** What the public page says the codex is. Players read it, so it stays inside
+ *  what they may know. */
+const ABOUT = [
+  ['Your character, live', 'Health, gear, spells and notes are in one place. You and your DM see the same numbers.'],
+  ['Every number explained', 'Open a roll and see what added to it.'],
+  ['Run by your DM', 'New items, levels, handouts, shops and loot appear on your screen.'],
+  ['Ready for your table', 'Spells, items and species from the SRD 5.2 rules are included.'],
+]
+
 /** A refusal shakes the card once per refusal (in px, over --dur-shake). */
 const SHAKE = [0, -10, 10, -6, 6, -3, 0].map(x => ({ transform: `translateX(${x}px)` }))
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -66,12 +75,31 @@ export function Login() {
       </div>
 
       {view === 'title' && !sent ? (
-        <main className={`${styles.title} ${dir < 0 ? styles.fromLeft : ''}`}>
-          <h1 className={styles.word}>G.U.I.D.E.</h1>
-          <div className={styles.status}>Relay open · awaiting link<span className={styles.cur} aria-hidden="true" /></div>
-          <button type="button" className={`${styles.submit} ${styles.establish}`} onClick={() => go('form')} autoFocus>
-            Establish link
-          </button>
+        <main className={styles.landing}>
+          <div className={styles.hero}>
+            <div className={`${styles.title} ${dir < 0 ? styles.fromLeft : ''}`}>
+              <h1 className={styles.word}>G.U.I.D.E.</h1>
+              <div className={styles.status}>Relay open · awaiting link<span className={styles.cur} aria-hidden="true" /></div>
+              <button type="button" className={`${styles.submit} ${styles.establish}`} onClick={() => go('form')} autoFocus>
+                Establish link
+              </button>
+            </div>
+            <a className={`${styles.linkBtn} ${styles.more}`} href="#about">About the codex ↓</a>
+          </div>
+          <section id="about" className={styles.about} aria-labelledby="about-title">
+            <h2 id="about-title">A character codex for your D&amp;D campaign</h2>
+            <p className={styles.lead}>
+              G.U.I.D.E. Codex keeps your character in a fantasy-cyberpunk terminal. Players use it during
+              and between sessions. The DM runs the campaign from a separate console.
+            </p>
+            <ul>
+              {ABOUT.map(([title, body]) => <li key={title}><h3>{title}</h3><p>{body}</p></li>)}
+            </ul>
+            <p className={styles.credits}>
+              Includes material from the System Reference Document 5.2 by Wizards of the Coast LLC (CC BY 4.0).
+              Icons from game-icons.net (CC BY 3.0).
+            </p>
+          </section>
         </main>
       ) : (
       <div className={`${styles.wrap} ${styles.pane}`}>
