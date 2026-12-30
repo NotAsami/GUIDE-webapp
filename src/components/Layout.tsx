@@ -24,7 +24,7 @@ import { publicVitals, vitalsEqual } from '../lib/vitals'
 import { advanceTurn, turnRecharge } from '../lib/turns'
 import { useRollLog } from '../lib/rolls'
 import { sendFoundry, useFoundryMessages, useFoundryTurn } from '../lib/foundry'
-import { cssVar, rollChatHtml } from '../lib/foundryChat'
+import { cssVar, rollCard } from '../lib/foundryChat'
 import { pendingOf } from '../lib/rollView'
 import { unlockChime } from '../lib/chime'
 import { pushableEffects } from '../lib/foundryDamage'
@@ -319,7 +319,7 @@ export function Layout() {
     if (pendingOf(entry).asks === 0) {
       void sendFoundry({
         kind: 'roll', character: character.id, roll: entry.id,
-        title: entry.title, html: rollChatHtml(entry, cssVar, graph.scope),
+        title: entry.title, ...rollCard(entry, cssVar, graph.scope),
       }).then(ok => { if (ok) updateRoll(entry.id, { posted: true }) })
     }
   })

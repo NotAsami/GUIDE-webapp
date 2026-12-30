@@ -20,6 +20,7 @@
 import { useEffect, useRef } from 'react'
 import { supabase } from './supabase'
 import type { DamageAmount } from './foundryDamage.ts'
+import type { FoundryDie } from './foundryChat.ts'
 
 /** The dnd5e actor document the exporter builds. Deliberately loose: the shape
  *  is dnd5e's, not ours, and typing it here would be a second claim about a
@@ -35,7 +36,7 @@ export type BridgeMsg =
    *  guarantee lives there rather than in a disabled button, because a button
    *  is a claim about what the app believes and the log is what the table
    *  actually sees. */
-  | { kind: 'roll'; character: string; roll?: string; title: string; html: string }
+  | { kind: 'roll'; character: string; roll?: string; title: string; html: string; dice?: FoundryDie[] }
   /** Foundry → app. The GM targeted (or cleared) a token for this character.
    *  `token: null` is an untarget — the message always states the whole
    *  selection, so a dropped message cannot leave a stale target behind. */
@@ -53,6 +54,7 @@ export type BridgeMsg =
      *  a hotbar swing posts itself — so applying it later adds the damage
      *  without a second copy of the same swing. */
     html?: string
+    dice?: FoundryDie[]
   }
   /** App → Foundry. Toggle a condition on a targeted creature. `on: false`
    *  clears it. Foundry's own status ids — see FOUNDRY_CONDITIONS. */
@@ -103,7 +105,7 @@ export type BridgeMsg =
    *  and the panel's Post control sends the total once it settles. */
   | {
     kind: 'initiative'; character: string; req?: string; held?: true
-    roll?: string; title?: string; html?: string; total?: number
+    roll?: string; title?: string; html?: string; dice?: FoundryDie[]; total?: number
   }
 
 const CHANNEL = 'guide-foundry'

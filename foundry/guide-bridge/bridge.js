@@ -233,7 +233,7 @@ const postedRolls = new Set()
 
 /** The codex sends finished HTML. It renders its own breakdown; Foundry only
  *  has to say WHO rolled, which is what keeps it from reading as a GM message. */
-async function postRoll({ character, roll, title, html }) {
+async function postRoll({ character, roll, title, html, dice }) {
   if (roll && postedRolls.has(roll)) return
   if (roll) postedRolls.add(roll)
   const actorId = actorOf(character)
@@ -242,6 +242,27 @@ async function postRoll({ character, roll, title, html }) {
     content: html,
     flavor: title ?? '',
     speaker: actor ? ChatMessage.getSpeaker({ actor }) : { alias: 'G.U.I.D.E.' },
+    ...(dice?.length ? { rolls: [rolledAlready(dice)] } : {}),
+    /* A message with rolls takes the GM's chat roll mode unless told otherwise,
+       which would whisper a player's swing. v14 reads messageMode, v13 rollMode. */
+  }, { messageMode: 'public', rollMode: 'publicroll' })
+}
+
+/** The codex's dice as an evaluated Foundry Roll, which is what a 3D dice module
+ *  animates. NOTHING IS ROLLED HERE: each die is given the face it already
+ *  landed on. The card's `content` stays as sent. */
+function rolledAlready(dice) {
+  const terms = dice.flatMap(({ faces, v, dropped }, i) => [
+    ...(i ? [{ class: 'OperatorTerm', operator: '+', evaluated: true }] : []),
+    {
+      class: 'Die', number: 1, faces, evaluated: true,
+      results: [{ result: v, active: !dropped, discarded: !!dropped }],
+    },
+  ])
+  return Roll.fromData({
+    class: 'Roll', evaluated: true, terms,
+    formula: dice.map((d) => `1d${d.faces}`).join(' + '),
+    total: dice.reduce((n, d) => n + (d.dropped ? 0 : d.v), 0),
   })
 }
 
