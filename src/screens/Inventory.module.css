@@ -165,7 +165,7 @@
   /* Rows FILL the space available and shrink as it runs out — but only to
      --cell-min-h. Past that the grid keeps its size and the screen scrolls.
      Columns are clamped rather than fluid so cells never stretch wide and flat. */
-  grid-template-columns: repeat(5, clamp(var(--cell-min-w), 7.4vw, var(--cell-max-w)));
+  grid-template-columns: repeat(5, clamp(var(--cell-min-w), calc(7.4vw / var(--ui-scale, 1)), var(--cell-max-w)));
   grid-template-rows: repeat(4, minmax(var(--cell-min-h), 1fr));
   gap: 6px;
   /* height fills the space that IS available; min-height stops the fill from

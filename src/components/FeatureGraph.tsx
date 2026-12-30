@@ -30,6 +30,7 @@ import { usePanZoom } from '../lib/usePanZoom'
 import { EffectEditor, VarCard } from './GraphEffects'
 import { Icon } from './Icon'
 import styles from './featureGraph.module.css'
+import { local, localRect, uiScale } from '../lib/uiScale'
 
 const cx = (...v: (string | false | undefined | null)[]) => v.filter(Boolean).join(' ')
 
@@ -403,7 +404,7 @@ export function FeatureGraph({ d, catalogTypes, nodes, namesByGid, ready, audit,
   /** Drag `keys` together; `onClick` runs instead when the pointer never moved. */
   function dragNodes(keys: string[], e: { clientX: number; clientY: number }, onClick: () => void) {
     const base = Object.fromEntries(keys.map(k => [k, vsRef.current.get(k)]).filter(([, v]) => v).map(([k, v]) => [k, [(v as NodeView).x, (v as NodeView).y]])) as Record<string, [number, number]>
-    const sx = e.clientX, sy = e.clientY, z = pz.view.z
+    const sx = e.clientX, sy = e.clientY, z = pz.view.z * uiScale()
     let moved = false
     const at = (ev: PointerEvent) => Object.fromEntries(Object.entries(base).map(([k, [x, y]]) => [k, [x + (ev.clientX - sx) / z, y + (ev.clientY - sy) / z]])) as Record<string, [number, number]>
     const move = (ev: PointerEvent) => {
@@ -487,9 +488,9 @@ export function FeatureGraph({ d, catalogTypes, nodes, namesByGid, ready, audit,
       }
       // Dropped on open canvas from an out-port: add something already wired.
       if (!over && mode === 'out' && (ev.target as Element | null)?.closest?.(`.${styles.pad}`)) {
-        const r = pz.node.current!.getBoundingClientRect()
+        const r = localRect(pz.node.current!)
         const [wx, wy] = pz.toWorld(ev.clientX, ev.clientY)
-        setQuick({ sx: ev.clientX - r.left, sy: ev.clientY - r.top, wx, wy, src: key })
+        setQuick({ sx: local(ev.clientX) - r.left, sy: local(ev.clientY) - r.top, wx, wy, src: key })
       }
     }
     window.addEventListener('pointermove', move)
@@ -527,8 +528,8 @@ export function FeatureGraph({ d, catalogTypes, nodes, namesByGid, ready, audit,
         return
       }
       if (!over && (ev.target as Element | null)?.closest?.(`.${styles.pad}`)) {
-        const r = pz.node.current!.getBoundingClientRect()
-        setPick({ sx: ev.clientX - r.left, sy: ev.clientY - r.top, key })
+        const r = localRect(pz.node.current!)
+        setPick({ sx: local(ev.clientX) - r.left, sy: local(ev.clientY) - r.top, key })
       }
     }
     window.addEventListener('pointermove', move)
@@ -591,7 +592,7 @@ export function FeatureGraph({ d, catalogTypes, nodes, namesByGid, ready, audit,
         if (!r) return
         e.preventDefault()
         const [wx, wy] = pz.toWorld(r.left + r.width / 2, r.top + r.height / 2)
-        setQuick({ sx: r.width / 2 - 110, sy: r.height / 2 - 120, wx, wy })
+        setQuick({ sx: local(r.width) / 2 - 110, sy: local(r.height) / 2 - 120, wx, wy })
       } else if ((e.key === 'i' || e.key === 'I') && onToggleInsp) {
         e.preventDefault()
         onToggleInsp()
@@ -876,9 +877,9 @@ export function FeatureGraph({ d, catalogTypes, nodes, namesByGid, ready, audit,
         onClick={e => { if (!pz.wasDrag() && !e.shiftKey) { onSelect(null); onMulti([]); setQuick(null); setPick(null) } }}
         onDoubleClick={e => {
           if ((e.target as Element).closest('[data-node]')) return
-          const r = pz.node.current!.getBoundingClientRect()
+          const r = localRect(pz.node.current!)
           const [wx, wy] = pz.toWorld(e.clientX, e.clientY)
-          setQuick({ sx: e.clientX - r.left, sy: e.clientY - r.top, wx, wy })
+          setQuick({ sx: local(e.clientX) - r.left, sy: local(e.clientY) - r.top, wx, wy })
         }}
         onDragOver={e => { if (e.dataTransfer.types.includes(KIND_DRAG)) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy' } }}
         onDrop={e => {

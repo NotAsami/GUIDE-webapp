@@ -793,7 +793,7 @@
 .gmHead .t { font-family: var(--font-mono); font-size: var(--fs-kicker); letter-spacing: 0.22em; text-transform: uppercase; color: var(--amber-hot); }
 .gmHead .s { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; font-family: var(--font-mono); font-size: var(--fs-kicker); letter-spacing: 0.14em; text-transform: uppercase; color: var(--amber-mid); }
 .gmNotes {
-  width: 100%; min-height: 132px; max-height: 40vh; overflow-y: auto;
+  width: 100%; min-height: 132px; max-height: calc(40vh / var(--ui-scale, 1)); overflow-y: auto;
   overscroll-behavior: contain; resize: vertical;
   /* 1.5px, not 1px — same fractional-zoom rounding fix as .actCard etc:
      a strict 1px border can round away on its bottom edge at 110% zoom,
@@ -829,7 +829,7 @@
    focus highlight had been doing nothing at all. */
 .loreNatArea {
   --cut: 5px; --bc: color-mix(in srgb, var(--beige) 32%, transparent);
-  width: 100%; min-height: 64px; max-height: 30vh; overflow-y: auto; resize: vertical;
+  width: 100%; min-height: 64px; max-height: calc(30vh / var(--ui-scale, 1)); overflow-y: auto; resize: vertical;
   background-color: rgba(0,0,0,0.4); border: 1px solid var(--bc); border-left: 2px solid var(--beige-dim);
   color: var(--text); font-family: var(--font-prose); font-size: 13px; line-height: 1.5; padding: 9px 11px; margin-bottom: 4px;
   clip-path: polygon(5px 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%, 0 5px);
@@ -1000,7 +1000,7 @@
   border: 1.5px solid var(--bc); background-color: color-mix(in srgb, var(--cyan) 7%, transparent);
 }
 .qPlayerDesc {
-  width: 100%; min-height: 140px; max-height: 40vh; overflow-y: auto;
+  width: 100%; min-height: 140px; max-height: calc(40vh / var(--ui-scale, 1)); overflow-y: auto;
   overscroll-behavior: contain; resize: vertical;
   /* 1.5px, not 1px — same fractional-zoom rounding fix as .actCard etc. */
   background-color: rgba(0,40,52,0.16); border: 1.5px solid color-mix(in srgb, var(--cyan) 40%, transparent); border-left: 2px solid var(--cyan);
@@ -1053,7 +1053,7 @@
 .sessForm { display: flex; flex-direction: column; }
 .sessGrid2 { display: grid; grid-template-columns: 120px 1fr; gap: 12px; }
 .sessRecap {
-  width: 100%; min-height: 170px; max-height: 40vh; overflow-y: auto;
+  width: 100%; min-height: 170px; max-height: calc(40vh / var(--ui-scale, 1)); overflow-y: auto;
   overscroll-behavior: contain; resize: vertical; background-color: rgba(0,0,0,0.5);
   border: 1px solid color-mix(in srgb, var(--beige) 32%, transparent); color: var(--text);
   font-family: var(--font-prose); font-size: 15px; line-height: 1.62; padding: 13px 15px; margin-bottom: 12px;
@@ -1281,7 +1281,7 @@
    to the page; `contain` then stops the scroll chaining to the page once the
    box IS at its limit. Applies to every prose field in the console. */
 .catProse {
-  width: 100%; min-height: 96px; max-height: 40vh; overflow-y: auto;
+  width: 100%; min-height: 96px; max-height: calc(40vh / var(--ui-scale, 1)); overflow-y: auto;
   overscroll-behavior: contain; resize: vertical;
   background-color: rgba(0,0,0,0.4); border: 1px solid color-mix(in srgb, var(--beige) 32%, transparent); border-left: 2px solid var(--beige-dim);
   color: var(--text); font-family: var(--font-prose); font-size: 15px; line-height: 1.6; padding: 12px 14px; margin-bottom: 13px;
@@ -2858,10 +2858,10 @@ div.skWarn { cursor: default; }
   position: fixed; inset: 0; z-index: 320;
   background: rgba(6, 6, 5, 0.72);
   display: flex; align-items: flex-start; justify-content: center;
-  padding: 10vh 20px 20px;
+  padding: calc(10vh / var(--ui-scale, 1)) 20px 20px;
 }
 .lootPop {
-  width: 560px; max-width: 94vw; max-height: 70vh;
+  width: 560px; max-width: calc(94vw / var(--ui-scale, 1)); max-height: calc(70vh / var(--ui-scale, 1));
   display: flex; flex-direction: column;
   border: 1.5px solid var(--amber);
   background: linear-gradient(180deg, #171512, #0f0e0c);

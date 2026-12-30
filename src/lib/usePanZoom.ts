@@ -14,6 +14,7 @@
  *    pointerup can be ignored instead of deselecting what you were looking at.
  */
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { local, localRect } from './uiScale.ts'
 
 export type View = { x: number; y: number; z: number }
 export type Box = { x0: number; y0: number; x1: number; y1: number }
@@ -54,13 +55,13 @@ export function usePanZoom({ min = 0.25, max = 2.2, fitMax = 1.15, skip }: {
   const dragged = useRef(false)
 
   const zoomAt = useCallback((k: number, ox?: number, oy?: number) => {
-    const r = node.current?.getBoundingClientRect()
+    const r = node.current && localRect(node.current)
     setView(v => zoomView(v, k, ox ?? (r ? r.width / 2 : 0), oy ?? (r ? r.height / 2 : 0), min, max))
   }, [min, max])
 
   /** Fit a world box, zooming in no further than `fitMax`. */
   const fit = useCallback((box: Box, pad = 48, coveredRight = 0) => {
-    const r = node.current?.getBoundingClientRect()
+    const r = node.current && localRect(node.current)
     if (!r || !r.width || !r.height) return
     // A panel floating over the right edge (an inspector) is not stage.
     setView(fitView(box, Math.max(200, r.width - coveredRight), r.height, pad, min, Math.min(max, fitMax)))
@@ -68,7 +69,7 @@ export function usePanZoom({ min = 0.25, max = 2.2, fitMax = 1.15, skip }: {
 
   /** Centre a world point without changing the zoom. */
   const centreOn = useCallback((wx: number, wy: number, coveredRight = 0) => {
-    const r = node.current?.getBoundingClientRect()
+    const r = node.current && localRect(node.current)
     if (!r) return
     setView(v => ({ ...v, x: (r.width - coveredRight) / 2 - wx * v.z, y: r.height / 2 - wy * v.z }))
   }, [])
@@ -77,8 +78,8 @@ export function usePanZoom({ min = 0.25, max = 2.2, fitMax = 1.15, skip }: {
     if (!el) return
     const onWheel = (e: WheelEvent) => {
       e.preventDefault()
-      const r = el.getBoundingClientRect()
-      zoomAt(e.deltaY < 0 ? 1.12 : 1 / 1.12, e.clientX - r.left, e.clientY - r.top)
+      const r = localRect(el)
+      zoomAt(e.deltaY < 0 ? 1.12 : 1 / 1.12, local(e.clientX) - r.left, local(e.clientY) - r.top)
     }
     el.addEventListener('wheel', onWheel, { passive: false })
     return () => el.removeEventListener('wheel', onWheel)
@@ -93,7 +94,7 @@ export function usePanZoom({ min = 0.25, max = 2.2, fitMax = 1.15, skip }: {
       if (!dragged.current && Math.abs(dx) + Math.abs(dy) < 4) return
       dragged.current = true
       setGrabbing(true)
-      setView({ ...start, x: start.x + dx, y: start.y + dy })
+      setView({ ...start, x: start.x + local(dx), y: start.y + local(dy) })
     }
     const up = () => {
       window.removeEventListener('pointermove', move)
@@ -106,8 +107,8 @@ export function usePanZoom({ min = 0.25, max = 2.2, fitMax = 1.15, skip }: {
 
   /** A client (screen) point in world coordinates. */
   const toWorld = useCallback((cx: number, cy: number): [number, number] => {
-    const r = node.current?.getBoundingClientRect(), v = viewRef.current
-    return r ? [(cx - r.left - v.x) / v.z, (cy - r.top - v.y) / v.z] : [0, 0]
+    const r = node.current && localRect(node.current), v = viewRef.current
+    return r ? [(local(cx) - r.left - v.x) / v.z, (local(cy) - r.top - v.y) / v.z] : [0, 0]
   }, [])
 
   /** `ref` goes on the stage; `node` reads it; `el` changes when it mounts. */

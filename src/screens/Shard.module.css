@@ -390,7 +390,7 @@
 }
 .picker {
   --cut: 20px;
-  position: relative; width: min(880px, 86vw); max-height: 78vh;
+  position: relative; width: min(880px, calc(86vw / var(--ui-scale, 1))); max-height: calc(78vh / var(--ui-scale, 1));
 }
 .pkFrame {
   position: absolute; inset: 0;
@@ -402,7 +402,7 @@
   position: relative; z-index: 1; margin: 1.5px;
   background: linear-gradient(180deg, #191919, #101010);
   clip-path: polygon(calc(var(--cut) - 1.5px) 0, 100% 0, 100% calc(100% - var(--cut) + 1.5px), calc(100% - var(--cut) + 1.5px) 100%, 0 100%, 0 calc(var(--cut) - 1.5px));
-  display: flex; flex-direction: column; max-height: calc(78vh - 3px);
+  display: flex; flex-direction: column; max-height: calc(calc(78vh / var(--ui-scale, 1)) - 3px);
 }
 .pkHead { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; padding: 20px 24px 14px; }
 .pkKicker { font-family: var(--font-mono); font-size: var(--fs-kicker); letter-spacing: var(--ls-kicker); text-transform: uppercase; color: var(--cyan); }

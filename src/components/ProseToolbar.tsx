@@ -34,6 +34,7 @@ import { createPortal } from 'react-dom'
 import { IconPicker } from './IconPicker'
 import { insertIcon } from '../lib/markdown'
 import styles from './ProseToolbar.module.css'
+import { localRect, viewport } from '../lib/uiScale'
 
 /** A field that accepts markdown, marked by `proseField()` in textareaHooks. */
 type Field = HTMLTextAreaElement | HTMLInputElement
@@ -96,7 +97,7 @@ export function ProseToolbar() {
      authoring pane scrolls under a fixed element. */
   const place = useCallback(() => {
     if (!field) { setBox(null); return }
-    const r = field.getBoundingClientRect()
+    const r = localRect(field)
     /* CLAMPED INTO THE VIEWPORT, because the field's right edge is regularly
        outside it. The node editor's pane is wider than the window at anything
        under about 1600px, so anchoring naively to `r.right` put the button
@@ -105,9 +106,9 @@ export function ProseToolbar() {
        scrolling ancestor is what actually clips it.
        Never left of the field's own left edge either, or on a narrow field the
        button would sit outside the box it belongs to. */
-    const left = Math.max(r.left + 2, Math.min(r.right, window.innerWidth - 6) - 26)
+    const left = Math.max(r.left + 2, Math.min(r.right, viewport().w - 6) - 26)
     // Scrolled out of the pane entirely: no anchor, so nothing to offer.
-    if (r.bottom < 0 || r.top > window.innerHeight) { setBox(null); return }
+    if (r.bottom < 0 || r.top > viewport().h) { setBox(null); return }
     setBox({ top: Math.max(r.top - 3, 4), left })
   }, [field])
 
