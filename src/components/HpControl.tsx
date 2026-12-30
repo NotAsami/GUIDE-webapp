@@ -5,7 +5,7 @@ import type { CharacterRow, CharacterSection, HP } from '../lib/database.types'
 import { applyHp, type HpChange } from '../lib/hp'
 import styles from './HpControl.module.css'
 import layout from './Layout.module.css'
-import { localRect } from '../lib/uiScale'
+import { localRect, viewport } from '../lib/uiScale'
 
 interface Props {
   character: CharacterRow
@@ -57,7 +57,7 @@ export function HpControl({ character, effMax, updateSections }: Props) {
   function toggle() {
     if (open) return close()
     const r = localRect(pillRef.current!)
-    setPos({ top: r.bottom + 10, left: Math.max(12, r.left - 12) })
+    setPos({ top: r.bottom + 10, left: Math.max(12, Math.min(r.left - 12, viewport().w - 260)) })
     setAmount('')
     setError(null)
     setOpen(true)

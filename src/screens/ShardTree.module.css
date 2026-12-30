@@ -270,7 +270,7 @@
 .daAttune:disabled .atInner { color: var(--muted); background: linear-gradient(180deg, var(--bg-2), #101010); }
 
 .pnTelemetry { position: relative; z-index: 3; flex: 0 0 auto; padding: 6px 26px 9px; border-top: 1px solid color-mix(in srgb, var(--beige) 18%, transparent); display: flex; align-items: center; }
-.tel { font-family: var(--font-mono); font-size: 8.5px; letter-spacing: 0.26em; text-transform: uppercase; color: color-mix(in srgb, var(--beige-dim) 62%, transparent); }
+.tel { font-family: var(--font-mono); font-size: max(8.5px, var(--fs-floor, 0px)); letter-spacing: 0.26em; text-transform: uppercase; color: color-mix(in srgb, var(--beige-dim) 62%, transparent); }
 
 /* Chamfered-border-corner fix (CLAUDE.md recipe) — see ShardLattice.module.css
    for the full explanation. */
@@ -282,4 +282,13 @@
   background-origin: border-box;
   background-position: top left, bottom right;
   background-size: calc(var(--cut) + var(--bw, 1px)) calc(var(--cut) + var(--bw, 1px));
+}
+
+/* ---- Phones ---- */
+@media (max-width: 700px) {
+  .overlay { padding: 6px; }
+  .pnInner { overflow-y: auto; }
+  .pnBody { flex: 0 0 auto; grid-template-columns: minmax(0, 1fr); grid-auto-rows: 480px 380px; padding: 12px 10px; }
+  .pnHeader { flex-wrap: wrap; padding: 14px 14px 12px; gap: 10px; }
+  .hdClose { width: auto; flex: 1 1 100%; }
 }

@@ -7,8 +7,8 @@
 
 .sd {
   position: fixed;
-  top: calc(var(--bar-top-h) + var(--nav-top-gap) + var(--nav-h) + 50px);
-  bottom: calc(var(--bar-bottom-h) + 22px);
+  top: calc(var(--screen-top) + 4px);
+  bottom: calc(var(--screen-bottom) + 4px);
   left: 0; right: 0;
   z-index: 10;
   display: grid;
@@ -465,3 +465,19 @@
 .pkBtn.primary { border-color: var(--cyan); color: var(--cyan-hot); }
 .pkBtn.primary:hover { background: color-mix(in srgb, var(--cyan) 16%, transparent); }
 .pkBtn:disabled { opacity: 0.35; cursor: not-allowed; background: transparent; border-color: color-mix(in srgb, var(--beige) 20%, transparent); }
+
+/* ---- Phones ---- */
+@media (max-width: 700px) {
+  .sd { display: flex; flex-direction: column; gap: 22px; padding: 0 12px; }
+  .col { flex: 0 0 auto; }
+  .headPanel { flex: none; height: 420px; }
+  .connectors { display: none; }
+  .picker { width: calc(calc(100vw / var(--ui-scale, 1)) - 20px); }
+  .pkList { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ---- Phones ---- */
+@media (max-width: 700px) {
+  .shardCard { flex: none; min-height: 0; }
+  .scInner { position: relative; inset: auto; margin: 1.5px; min-height: 162px; grid-template-columns: 40px minmax(0, 1fr) 34px; padding: 12px 8px 12px 10px; }
+}

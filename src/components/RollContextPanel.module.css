@@ -130,7 +130,7 @@
 .lSum { margin-left: auto; font-family: var(--font-display); font-weight: 600; font-size: 19px; line-height: 1; color: var(--text); letter-spacing: 0.02em; }
 .line.critLine .lSum { color: var(--gold); text-shadow: 0 0 10px color-mix(in srgb, var(--gold) 45%, transparent); }
 .line.fumbleLine .lSum { color: var(--danger-hot); text-shadow: 0 0 10px color-mix(in srgb, var(--danger) 45%, transparent); }
-.lMath { margin-top: 7px; display: flex; flex-wrap: wrap; align-items: center; gap: 5px; font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.06em; color: var(--muted); }
+.lMath { margin-top: 7px; display: flex; flex-wrap: wrap; align-items: center; gap: 5px; font-family: var(--font-mono); font-size: max(10.5px, var(--fs-floor, 0px)); letter-spacing: 0.06em; color: var(--muted); }
 .form { color: var(--beige); letter-spacing: 0.1em; }
 .op { color: var(--beige-dim); }
 .eq { color: var(--cyan); }
@@ -234,7 +234,7 @@
    name alone reads as a label, which is how it read before it was navigable. */
 .cLink { color: var(--text); text-decoration: none; display: inline-flex; align-items: center; gap: 6px; border-bottom: 1px dotted color-mix(in srgb, var(--beige) 45%, transparent); }
 .cLink:hover { color: var(--cyan-hot); border-bottom-color: var(--cyan); }
-.cLink i { font-size: 7.5px; opacity: 0.75; }
+.cLink i { font-size: max(7.5px, var(--fs-floor, 0px)); opacity: 0.75; }
 .cLink:focus-visible { outline: 1px solid var(--cyan); outline-offset: 3px; }
 
 /* WHAT THE FEATURE DID, one line per contribution — the detail the row used to
@@ -277,7 +277,7 @@
   transition: background 150ms ease, color 150ms ease;
 }
 .consume:hover { background: color-mix(in srgb, var(--gold) 24%, transparent); color: #fff; }
-.consume i, .armedTag i { font-size: 7px; }
+.consume i, .armedTag i { font-size: max(7px, var(--fs-floor, 0px)); }
 .armedTag {
   display: inline-flex; align-items: center; gap: 5px;
   font-family: var(--font-mono); font-size: var(--fs-label); letter-spacing: var(--ls-label); text-transform: uppercase;
@@ -290,7 +290,7 @@
 
 /* ---------- granted flags ---------- */
 .flag { display: inline-flex; align-items: center; gap: 5px; font-family: var(--font-mono); font-size: var(--fs-label); letter-spacing: var(--ls-label); text-transform: uppercase; padding: 2px 7px; border: 1px solid var(--cyan); color: var(--cyan-hot); background: color-mix(in srgb, var(--cyan) 10%, transparent); }
-.flag i { font-size: 7.5px; }
+.flag i { font-size: max(7.5px, var(--fs-floor, 0px)); }
 .flag[data-f="crit"] { border-color: var(--gold); color: var(--gold); background: color-mix(in srgb, var(--gold) 9%, transparent); }
 .flag[data-f="disadvantage"] { border-color: color-mix(in srgb, var(--danger) 60%, transparent); color: var(--danger-hot); background: color-mix(in srgb, var(--danger) 9%, transparent); }
 .flag.ghost { border-style: dashed; border-color: color-mix(in srgb, var(--beige) 35%, transparent); color: var(--beige-dim); background: transparent; }
@@ -318,12 +318,12 @@
    dotted underline and the arrow that says this leaves the panel. */
 .rdLink { color: inherit; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; border-bottom: 1px dotted color-mix(in srgb, var(--beige) 45%, transparent); }
 .rdLink:hover { color: var(--cyan-hot); border-bottom-color: var(--cyan); }
-.rdLink i { font-size: 7px; opacity: 0.7; }
+.rdLink i { font-size: max(7px, var(--fs-floor, 0px)); opacity: 0.7; }
 .rdLink:focus-visible { outline: 1px solid var(--cyan); outline-offset: 3px; }
 /* Violet, with the header it sits in — see `.choice`. */
 .chLink { color: inherit; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; border-bottom: 1px dotted color-mix(in srgb, var(--violet) 50%, transparent); }
 .chLink:hover { color: var(--violet); border-bottom-color: var(--violet); }
-.chLink i { font-size: 7px; opacity: 0.7; }
+.chLink i { font-size: max(7px, var(--fs-floor, 0px)); opacity: 0.7; }
 .chLink:focus-visible { outline: 1px solid var(--violet); outline-offset: 3px; }
 
 .rdVal { margin-left: auto; font-family: var(--font-mono); font-size: 11px; color: var(--cyan-hot); letter-spacing: 0.06em; }
@@ -335,7 +335,7 @@
 .rdCond { margin-top: 7px; display: flex; align-items: center; gap: 7px; font-family: var(--font-mono); font-size: var(--fs-label); letter-spacing: var(--ls-label); text-transform: uppercase; color: var(--beige-mid); }
 .rdCond i { color: var(--cyan); }
 .rdRun { margin-top: 8px; display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
-.rdForm { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.1em; color: var(--beige); border: 1px dashed color-mix(in srgb, var(--beige) 40%, transparent); padding: 3px 8px; }
+.rdForm { font-family: var(--font-mono); font-size: max(10.5px, var(--fs-floor, 0px)); letter-spacing: 0.1em; color: var(--beige); border: 1px dashed color-mix(in srgb, var(--beige) 40%, transparent); padding: 3px 8px; }
 .rdBtn { --cut: 7px; position: relative; background: none; border: 0; padding: 0; cursor: pointer; height: 24px; min-width: 96px; margin-left: auto; }
 .rdBtn .bFrame { position: absolute; inset: 0; background: var(--cyan); clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut)); }
 .rdBtn .bIn {
@@ -346,7 +346,7 @@
   transition: background 160ms ease, color 160ms ease;
 }
 .rdBtn:hover .bIn { background: color-mix(in srgb, var(--cyan) 22%, transparent); color: #fff; }
-.rdResult { margin-top: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 5px; font-family: var(--font-mono); font-size: 10.5px; color: var(--muted); }
+.rdResult { margin-top: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 5px; font-family: var(--font-mono); font-size: max(10.5px, var(--fs-floor, 0px)); color: var(--muted); }
 /* The locked read-out is settled, so its live-cyan `=` cools to beige. */
 .rdResult .eq { color: var(--beige-dim); }
 .rdResult .res { color: var(--beige); }
@@ -435,7 +435,7 @@
   transition: color 150ms ease, border-color 150ms ease;
 }
 .undo:hover { color: var(--cyan-hot); border-color: var(--cyan); }
-.undo i { font-size: 8px; }
+.undo i { font-size: max(8px, var(--fs-floor, 0px)); }
 .chFoot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 2px; }
 
 /* ---------- footer totals ---------- */
@@ -470,7 +470,7 @@
 
 /* ---------- authored notes ---------- */
 .note { margin-top: 9px; display: flex; align-items: flex-start; gap: 8px; font-family: var(--font-mono); font-size: var(--fs-label); line-height: 1.6; color: var(--muted); }
-.note i { color: var(--beige-dim); margin-top: 2px; font-size: 9px; }
+.note i { color: var(--beige-dim); margin-top: 2px; font-size: max(9px, var(--fs-floor, 0px)); }
 
 /* ---------- catalog sheet (slides over the rail) ---------- */
 .cat {
@@ -493,7 +493,7 @@
 .catName { font-family: var(--font-display); font-weight: 600; font-size: 25px; letter-spacing: 0.03em; line-height: 1.12; color: var(--text); text-shadow: 0 0 16px color-mix(in srgb, var(--cyan) 12%, transparent); }
 .catLine { margin-top: 9px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-family: var(--font-mono); font-size: var(--fs-label); letter-spacing: var(--ls-label); text-transform: uppercase; color: var(--muted); }
 .catLine .school { color: var(--beige); display: inline-flex; align-items: center; gap: 6px; }
-.catLine .school i { color: var(--cyan); font-size: 9px; }
+.catLine .school i { color: var(--cyan); font-size: max(9px, var(--fs-floor, 0px)); }
 .catLine .sep { color: var(--beige-dim); }
 .catGrid { margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid color-mix(in srgb, var(--beige) 22%, transparent); border-left: 1px solid color-mix(in srgb, var(--beige) 22%, transparent); }
 .catCell { padding: 10px 12px; border-right: 1px solid color-mix(in srgb, var(--beige) 22%, transparent); border-bottom: 1px solid color-mix(in srgb, var(--beige) 22%, transparent); display: flex; flex-direction: column; gap: 5px; }
@@ -556,7 +556,7 @@
   transition: color 140ms ease, background-color 140ms ease;
 }
 .turnBtn:hover { --bc: var(--gold); color: var(--gold); background-color: color-mix(in srgb, var(--gold) 20%, transparent); }
-.turnBtn i { font-size: 10px; }
+.turnBtn i { font-size: max(10px, var(--fs-floor, 0px)); }
 .turnMeta {
   text-align: center;
   font-family: var(--font-mono); font-size: var(--fs-label); letter-spacing: var(--ls-label);
@@ -585,7 +585,7 @@
    which is exactly how it read before it was navigable. */
 .catRider .rLink { color: var(--beige); text-decoration: none; display: inline-flex; align-items: center; gap: 6px; border-bottom: 1px solid color-mix(in srgb, var(--beige) 35%, transparent); }
 .catRider .rLink:hover { color: var(--cyan); border-bottom-color: var(--cyan); }
-.catRider .rLink i { font-size: 7.5px; opacity: 0.75; }
+.catRider .rLink i { font-size: max(7.5px, var(--fs-floor, 0px)); opacity: 0.75; }
 .catRider .rLink:focus-visible { outline: 1px solid var(--cyan); outline-offset: 3px; }
 
 /* THE REROLL OFFER — one row, directly under the dice it would re-run. Shaped
@@ -604,7 +604,7 @@
   transition: background 120ms;
 }
 .rrBtn:hover { background: color-mix(in srgb, var(--cyan) 16%, transparent); }
-.rrBtn > i { font-size: 10px; color: var(--cyan-hot); }
+.rrBtn > i { font-size: max(10px, var(--fs-floor, 0px)); color: var(--cyan-hot); }
 .rrLab {
   font-family: var(--font-mono); font-size: var(--fs-label); letter-spacing: var(--ls-label);
   text-transform: uppercase; color: var(--text);
@@ -639,7 +639,7 @@
 .offerNo .fvttLab { color: var(--muted); }
 .offerDone { margin-top: 9px; font-family: var(--font-mono); font-size: var(--fs-label); letter-spacing: var(--ls-label); text-transform: uppercase; color: var(--muted); }
 .fvtt:disabled { cursor: not-allowed; opacity: 0.45; }
-.fvtt > i { font-size: 10px; color: var(--violet-hot); }
+.fvtt > i { font-size: max(10px, var(--fs-floor, 0px)); color: var(--violet-hot); }
 .fvttLab {
   font-family: var(--font-mono); font-size: var(--fs-label); letter-spacing: var(--ls-label);
   text-transform: uppercase; color: var(--text);

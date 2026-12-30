@@ -14,7 +14,7 @@
  * player didn't ask for.
  */
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { EquippedGear, EquippedItem, InventoryItem } from '../lib/database.types'
 import { fmtWeight, itemWeight } from '../lib/burden'
@@ -90,6 +90,9 @@ export function ItemPopup({
   onOpenContainer: (id: string) => void
   onClose: () => void
 }) {
+  // A touch tap opens this on pointerup, then the browser's late `click` lands on
+  // the scrim: only a press that STARTED on the scrim may close it.
+  const pressedScrim = useRef(false)
   const [confirmDrop, setConfirmDrop] = useState(false)
   const dests = moveTargets(item, gear, inventory)
   const preferred = preferredDest(dests, gear)
@@ -149,7 +152,9 @@ export function ItemPopup({
 
   return createPortal(
     <div className={styles.imodal} role="dialog" aria-modal="true" aria-label={item.name}>
-      <div className={styles.imScrim} onClick={onClose} aria-hidden="true" />
+      <div className={styles.imScrim} aria-hidden="true"
+        onPointerDown={() => { pressedScrim.current = true }}
+        onClick={() => { if (pressedScrim.current) onClose() }} />
       <div className={styles.imPanel} data-rar={rarity}>
         <span className={styles.pnGap} />
         <span className={styles.pnLine} />

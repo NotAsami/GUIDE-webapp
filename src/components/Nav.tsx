@@ -6,15 +6,17 @@ import { Icon } from './Icon'
 interface NavItem {
   to: string
   label: string
+  /** Shorter name for the phone tab bar and strip. */
+  short?: string
   icon: string
   marker?: string
 }
 
 const PRIMARY: NavItem[] = [
-  { to: '/equipment', label: 'Equipment', marker: '01 ◇', icon: 'fa-khanda' },
+  { to: '/equipment', label: 'Equipment', short: 'Equip', marker: '01 ◇', icon: 'fa-khanda' },
   { to: '/lore',      label: 'Lore',      marker: '02 ◇', icon: 'fa-book-open' },
-  { to: '/spellbook', label: 'Spellbook', marker: '03 ◇', icon: 'fa-scroll' },
-  { to: '/character', label: 'Rolls',     marker: '04 ◇', icon: 'fa-user-shield' },
+  { to: '/spellbook', label: 'Spellbook', short: 'Spells', marker: '03 ◇', icon: 'fa-scroll' },
+  { to: '/character', label: 'Rolls',     short: 'Char', marker: '04 ◇', icon: 'fa-user-shield' },
   { to: '/journal',   label: 'Journal',   marker: '05 ◇', icon: 'fa-clipboard' },
 ]
 
@@ -28,7 +30,7 @@ const SUB_MODULES: Record<string, { above?: NavItem[]; below?: NavItem[] }> = {
   '/equipment': {
     above: [{ to: '/inventory', label: 'Inventory', marker: '◇', icon: 'fa-bag-shopping' }],
     below: [
-      { to: '/stat-panel', label: 'Stat Panel', marker: '◇', icon: 'fa-chart-simple' },
+      { to: '/stat-panel', label: 'Stat Panel', short: 'Stats', marker: '◇', icon: 'fa-chart-simple' },
       { to: '/shard', label: 'Shard', marker: '◇', icon: 'fa-brain' },
     ],
   },
@@ -90,7 +92,8 @@ function NavBtn({
       {item.marker && <span className={styles.marker} aria-hidden="true">{item.marker}</span>}
       <span className={styles.inner}>
         <span className={styles.icon}><Icon name={item.icon} /></span>
-        <span className={styles.label}>{item.label}</span>
+        <span className={`${styles.label}${item.short ? ' ' + styles.long : ''}`}>{item.label}</span>
+        {item.short && <span className={`${styles.label} ${styles.short}`}>{item.short}</span>}
       </span>
     </NavLink>
   )
@@ -98,11 +101,16 @@ function NavBtn({
 
 /** One hover-revealed column of sub-buttons, positioned by `pos`
  *  (`styles.above` / `styles.below`). Renders nothing when empty. */
-function subStack(pos: string, items: (NavItem | undefined)[], pathname: string) {
+function subStack(pos: string, items: (NavItem | undefined)[], pathname: string, self?: NavItem) {
   const list = items.filter((x): x is NavItem => !!x)
   if (!list.length) return null
   return (
     <div className={`${styles.sub} ${pos}`}>
+      {self && (
+        <div className={styles.selfSub}>
+          <NavBtn item={{ ...self, marker: undefined }} subActive={pathname === self.to} />
+        </div>
+      )}
       {list.map(s => <NavBtn key={s.to} item={s} subActive={pathname === s.to} />)}
     </div>
   )
@@ -136,7 +144,9 @@ export function Nav({ variant = 'hero', meta }: Props) {
               <div key={item.to} className={`${styles.slot} ${styles.hasSub}`}>
                 {subStack(styles.above, above, pathname)}
                 <NavBtn item={item} active={lit} />
-                {subStack(styles.below, below, pathname)}
+                {subStack(styles.below, below, pathname, isDock
+                  ? { ...item, short: item.to === '/equipment' ? 'Loadout' : item.short }
+                  : undefined)}
               </div>
             )
           }

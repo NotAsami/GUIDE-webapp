@@ -74,7 +74,7 @@
   clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
 }
 .tgTx { min-width: 0; }
-.tgT { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.2em; color: var(--cyan); text-transform: uppercase; line-height: 1.2; }
+.tgT { font-family: var(--font-mono); font-size: max(10.5px, var(--fs-floor, 0px)); letter-spacing: 0.2em; color: var(--cyan); text-transform: uppercase; line-height: 1.2; }
 .tgN { font-family: var(--font-prose); font-size: 16.5px; color: var(--text); line-height: 1.25; margin-top: 3px; }
 .tgN .rar, .rar { font-family: var(--font-mono); font-size: var(--fs-label); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
 .tgFoot { font-family: var(--font-mono); font-size: var(--fs-label); letter-spacing: var(--ls-label); color: var(--beige-mid); text-transform: uppercase; margin-top: 9px; display: flex; align-items: center; gap: 6px; }
@@ -121,4 +121,9 @@
 @media (prefers-reduced-motion: reduce) {
   .toast, .toast.out { animation: none; transform: none; opacity: 1; }
   .toast.corrupted .tgT { animation: none; }
+}
+
+/* ---- Phones ---- */
+@media (max-width: 700px) {
+  .layer { left: 10px; right: 10px; width: auto; }
 }

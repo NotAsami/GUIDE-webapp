@@ -8,8 +8,8 @@
 
 .rolls {
   position: fixed;
-  top: calc(var(--bar-top-h) + var(--nav-top-gap) + var(--nav-h) + 46px);
-  bottom: calc(var(--bar-bottom-h) + 18px);
+  top: var(--screen-top);
+  bottom: var(--screen-bottom);
   left: 0; right: 0;
   display: grid;
   grid-template-columns: 64fr 36fr;

@@ -45,7 +45,7 @@
 .echoHeal { color: var(--cyan-hot); }
 .undo {
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: max(10.5px, var(--fs-floor, 0px));
   letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--beige);
@@ -130,6 +130,18 @@
 .dmg:focus-visible, .heal:focus-visible, .setTemp:focus-visible { outline: 2px solid var(--cyan-hot); outline-offset: 2px; }
 .dmg:disabled, .heal:disabled, .setTemp:disabled { opacity: 0.35; cursor: not-allowed; }
 
-.hint, .error { margin: 0; font-family: var(--font-mono); font-size: 10.5px; line-height: 1.5; }
+.hint, .error { margin: 0; font-family: var(--font-mono); font-size: max(10.5px, var(--fs-floor, 0px)); line-height: 1.5; }
 .hint { color: var(--muted); }
 .error { color: var(--danger-hot); }
+
+/* ---- Phones ---- the pill sits at the right edge, so its undo line hangs from
+   the screen, not from the pill. */
+@media (max-width: 700px) {
+  .echo { position: fixed; top: calc(var(--bar-top-h) + 4px); left: auto; right: 8px; transform: none; }
+}
+
+@media (max-width: 700px) {
+  /* a sheet, not a popover: beats the inline position from HpControl.tsx */
+  .panel { top: auto !important; left: 0 !important; bottom: 0; width: 100%; padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.6); }
+  .panel button { min-height: 48px; }
+}

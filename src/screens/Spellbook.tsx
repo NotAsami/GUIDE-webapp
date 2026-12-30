@@ -106,6 +106,12 @@ export function Spellbook() {
   const [transientNote, setTransientNote] = useState<{ msg: string; seq: number } | null>(null)
   const noteSeq = useRef(0)
   const didAutoSelect = useRef(false)
+  const detailRef = useRef<HTMLElement>(null)
+  // On a phone the detail sits below the list, out of sight.
+  const selectSpell = (id: string) => {
+    setSelectedId(id)
+    if (matchMedia('(max-width: 700px)').matches) detailRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+  }
 
   // Auto-select the first spell once, for an immediate read (mirrors the mockup).
   useEffect(() => {
@@ -430,7 +436,7 @@ export function Spellbook() {
                 <span className={`${styles.rCorner} ${styles.br}`} />
                 <div className={styles.grimPad}>
                     {caster ? (
-                      <Grimoire sb={sb} spells={spells} slots={slots} preparing={preparing} pactInfo={pactInfo} selectedId={selectedId} onSelect={setSelectedId} />
+                      <Grimoire sb={sb} spells={spells} slots={slots} preparing={preparing} pactInfo={pactInfo} selectedId={selectedId} onSelect={selectSpell} />
                     ) : (
                       <div className={styles.emptyState}>
                         <i className={`${styles.esGlyph} fa-solid fa-book-skull`} aria-hidden="true" />
@@ -445,7 +451,7 @@ export function Spellbook() {
           </section>
 
           {/* ============ 03 SPELL DETAIL ============ */}
-          <section className={`${styles.col} ${styles.detailCol}`} aria-label="Spell detail">
+          <section ref={detailRef} className={`${styles.col} ${styles.detailCol}`} aria-label="Spell detail">
             <div className={styles.colHeader}>
               <span className={styles.chNum}>03</span>
               <span className={styles.chTitle}>Spell Detail</span>

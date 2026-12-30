@@ -23,8 +23,8 @@
      buttons but sat 7px INSIDE the meta line — invisible while the page scrolled
      the whole panel, obvious once the body is clipped here. 26 + 72 + 46 = 206
      is what Spellbook and Equipment already use, for this reason. */
-  top: calc(var(--bar-top-h) + var(--nav-top-gap) + var(--nav-h) + 46px);
-  bottom: calc(var(--bar-bottom-h) + 18px);
+  top: var(--screen-top);
+  bottom: var(--screen-bottom);
   left: 0; right: 0;
   z-index: 10;
   overflow-y: auto;
@@ -412,7 +412,7 @@
 .atName { font-family: var(--font-display); font-weight: 600; font-size: 12px; letter-spacing: 0.06em; color: var(--cyan-hot); line-height: 1.1; }
 .hand { display: block; font-family: var(--font-mono); font-weight: 400; font-size: var(--fs-label); letter-spacing: var(--ls-label); color: var(--beige-mid); text-transform: uppercase; margin-top: 2px; }
 .atToh { font-family: var(--font-mono); font-size: 13px; color: var(--cyan-hot); letter-spacing: 0.04em; text-shadow: 0 0 6px color-mix(in srgb, var(--cyan) 30%, transparent); }
-.atDmg { font-family: var(--font-mono); font-size: 10.5px; color: var(--text); letter-spacing: 0.04em; text-align: right; }
+.atDmg { font-family: var(--font-mono); font-size: max(10.5px, var(--fs-floor, 0px)); color: var(--text); letter-spacing: 0.04em; text-align: right; }
 .atDmg .type { display: block; color: var(--beige-mid); font-size: var(--fs-label); letter-spacing: var(--ls-label); text-transform: uppercase; margin-top: 1px; }
 .emptyState { flex: 1; display: flex; align-items: center; justify-content: center; text-align: center; padding: 16px 8px; font-family: var(--font-mono); font-size: var(--fs-label); letter-spacing: var(--ls-label); color: var(--beige-mid); text-transform: uppercase; line-height: 1.6; }
 
@@ -420,7 +420,7 @@
 .profChipsGrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 18px; flex: 1; align-content: start; }
 .profGroup { display: flex; flex-direction: column; gap: 5px; }
 .pgHead { display: flex; align-items: baseline; gap: 6px; border-bottom: 1px dashed color-mix(in srgb, var(--beige) 25%, transparent); padding-bottom: 3px; }
-.pgHead i { font-size: 9px; color: var(--beige); opacity: 0.75; }
+.pgHead i { font-size: max(9px, var(--fs-floor, 0px)); color: var(--beige); opacity: 0.75; }
 .pgHead .lab { font-family: var(--font-mono); font-size: var(--fs-kicker); color: var(--beige); letter-spacing: var(--ls-kicker); text-transform: uppercase; }
 .pgHead .ct { margin-left: auto; font-family: var(--font-mono); font-size: var(--fs-kicker); color: var(--muted); letter-spacing: 0.18em; text-transform: uppercase; }
 .chips { display: flex; flex-wrap: wrap; gap: 4px; }
@@ -461,3 +461,19 @@
 }
 .downCue:hover { background: color-mix(in srgb, var(--danger) 24%, transparent); }
 .downCue:focus-visible { outline: 2px solid var(--danger-hot); outline-offset: 2px; }
+
+/* ---- Phones ---- */
+@media (max-width: 700px) {
+  .dashScroll { padding: 0 10px; }
+  .grid { grid-template-columns: minmax(0, 1fr); }
+  .dashHead { flex-wrap: wrap; gap: 4px 10px; }
+  .combatGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .abilityGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .savesGrid, .profChipsGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .skillsGrid { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-auto-flow: row; }
+  .hpBody { grid-template-columns: minmax(0, 1fr) 112px; }
+  .hpSide { min-width: 0; }
+  .exhTrack { gap: 4px; }
+  .abName { letter-spacing: 0; }
+  .wHead { flex-wrap: wrap; }
+}

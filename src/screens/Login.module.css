@@ -67,7 +67,7 @@
   display: flex;
   justify-content: space-between;
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: max(9px, var(--fs-floor, 0px));
   letter-spacing: 0.3em;
   text-transform: uppercase;
   color: var(--beige-dim);

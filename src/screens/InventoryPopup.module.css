@@ -302,3 +302,7 @@
     color-mix(in srgb, var(--danger) 55%, transparent);
   filter: drop-shadow(0 0 9px color-mix(in srgb, var(--danger-hot) 40%, transparent));
 }
+
+@media (max-width: 700px) {
+  .imActions > .ia:first-child { flex-basis: 100%; }
+}

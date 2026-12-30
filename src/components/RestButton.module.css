@@ -22,7 +22,7 @@
   border-color: var(--cyan);
   background: color-mix(in srgb, var(--cyan) 12%, transparent);
 }
-.restBtn i { font-size: 10px; }
+.restBtn i { font-size: max(10px, var(--fs-floor, 0px)); }
 
 /* ---- modal ---- */
 .panel::backdrop {
@@ -230,3 +230,9 @@
   background-size: calc(var(--cut) + 1px) calc(var(--cut) + 1px), calc(var(--cut) + 1px) calc(var(--cut) + 1px), auto;
 }
 
+
+@media (max-width: 700px) {
+  .restBtn { position: relative; z-index: 1; width: 40px; height: 40px; padding: 0; justify-content: center; font-size: 0; }
+  .restBtn i { font-size: 16px; }
+  .panel { width: 100%; max-width: 100%; margin: auto 0 0; padding-bottom: env(safe-area-inset-bottom, 0px); }
+}

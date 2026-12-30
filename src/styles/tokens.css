@@ -57,6 +57,9 @@
   --bar-bottom-h: 50px;
   --nav-h:        72px;   /* compact dock-nav button height (content screens) */
   --nav-top-gap:  26px;   /* gap between topbar and the docked navbar */
+  /* Where a screen's fixed scroll box starts and ends. */
+  --screen-top:    calc(var(--bar-top-h) + var(--nav-top-gap) + var(--nav-h) + 46px);
+  --screen-bottom: calc(var(--bar-bottom-h) + 18px);
   --danger-hot:   #ff5454;
 
   /* Backdrop texture over the .stage gradient (global.css). */
@@ -117,4 +120,22 @@
   --cell-max-h: 96px;
   /* Worn gear slots on Equipment — a floor so they read as objects. */
   --gear-min-h: 116px;
+}
+
+/* PHONES. The nav drops to a tab bar at the bottom (Nav.module.css), the topbar
+   wraps to three rows (Layout.module.css). --sub-h is the sub-module row, set by
+   the nav only while a group with sub-screens is open. */
+@media (max-width: 700px) {
+  :root {
+    --sub-h: 0px;
+    /* Nothing on a phone is set smaller than this (see the max() font sizes). */
+    --fs-floor: 11px;
+    --fs-micro:  10px;
+    --fs-label:  12px;
+    --fs-kicker: 12px;
+    --bar-top-h:     calc(56px + env(safe-area-inset-top, 0px));
+    --bar-bottom-h:  calc(60px + env(safe-area-inset-bottom, 0px));
+    --screen-top:    calc(var(--bar-top-h) + 8px);
+    --screen-bottom: calc(var(--bar-bottom-h) + var(--sub-h));
+  }
 }

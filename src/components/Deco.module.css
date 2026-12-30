@@ -43,3 +43,6 @@
 .framed .sideLabel.left  { left: 28px; }
 .framed .sideLabel.right { right: 28px; }
 .sideLabel :global(.acc) { color: var(--cyan); }
+
+/* No room for flank decoration on a phone. */
+@media (max-width: 700px) { .decoLayer { display: none; } }

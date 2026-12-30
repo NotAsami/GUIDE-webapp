@@ -220,7 +220,7 @@
   border-color: color-mix(in srgb, var(--amber) 35%, transparent);
 }
 .dmLink:hover { color: var(--amber-hot, #ffcc3d); border-color: var(--amber, var(--amber)); }
-.dmLink i { font-size: 9px; }
+.dmLink i { font-size: max(9px, var(--fs-floor, 0px)); }
 
 /* ---- Main ---- */
 
@@ -248,7 +248,7 @@
     0 -1px 0 color-mix(in srgb, var(--beige) 15%, transparent),
     0 -8px 24px -8px rgba(0, 0, 0, 0.6);
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: max(10.5px, var(--fs-floor, 0px));
   letter-spacing: 0.16em;
   color: var(--muted);
   text-transform: uppercase;
@@ -322,7 +322,7 @@
   background: color-mix(in srgb, var(--cyan) 16%, transparent);
   box-shadow: inset 0 0 10px color-mix(in srgb, var(--cyan) 20%, transparent);
 }
-.bbBtn i { font-size: 9px; }
+.bbBtn i { font-size: max(9px, var(--fs-floor, 0px)); }
 
 /* THE UNRESOLVED BADGE. A count, on the button that opens the panel — a
    notification you cannot act on from where it appears is just noise.
@@ -385,7 +385,7 @@
   align-items: center;
   padding: 0 24px;
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: max(9px, var(--fs-floor, 0px));
   letter-spacing: 0.18em;
   color: color-mix(in srgb, var(--cyan) 55%, transparent);
   pointer-events: none;
@@ -400,3 +400,76 @@
    forever, so while a panel is open it re-blurs the whole viewport twice a
    second for a caret nobody can see. See lib/backdropFreeze. */
 :global(html[data-modal]) .cursor { animation-play-state: paused; }
+
+/* ---- Phones ---- */
+/* Phone-only, see the block below. */
+.moreBtn, .moreScrim, .moreMenu { display: none; }
+
+@media (max-width: 700px) {
+  /* One row: name, HP, gold, rest, more. */
+  .topbar { display: flex; gap: 6px; padding: env(safe-area-inset-top, 0px) 8px 0; }
+  .topLeft, .topRight { display: contents; }
+  .topCenter { order: -1; flex: 1; min-width: 0; padding: 0; text-align: left; position: relative; z-index: 1; }
+  .charName { font-size: 14px; letter-spacing: 0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .charName .cursor { display: none; }
+  .charSub { font-size: var(--fs-floor); letter-spacing: 0.08em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .statBlock, .burdenBlock, .signOut { display: none; }
+
+  /* The two chips of the design: value over a small label. */
+  .hpBlock, .coinBlock {
+    display: flex; flex-direction: column; align-items: flex-end; justify-content: center; gap: 2px;
+    min-width: 58px; height: 40px; padding: 0 8px; margin: 0;
+    background: rgba(0, 0, 0, 0.4);
+    border: 1px solid color-mix(in srgb, var(--beige) 40%, transparent);
+  }
+  .hpBlock :global(.ic), .coinBlock :global(.ic) { display: none; }
+  .hpBlock :global(.val), .coinBlock :global(.val) { font-size: 13px; line-height: 1; white-space: nowrap; }
+  .hpBlock :global(.lab), .coinBlock :global(.lab) { font-size: max(10px, var(--fs-floor, 0px)); line-height: 1; margin: 0; }
+
+  .moreBtn {
+    display: flex; align-items: center; justify-content: center;
+    position: relative; z-index: 1; width: 34px; height: 40px;
+    background: none; border: 0; color: var(--beige); font-size: 17px;
+  }
+  .moreScrim { display: block; position: fixed; inset: 0; z-index: 2; background: none; border: 0; }
+  .moreMenu {
+    display: flex; flex-direction: column; gap: 6px;
+    position: absolute; top: calc(100% + 4px); right: 8px; z-index: 3; width: 220px; padding: 12px;
+    background: var(--bg-2); border: 1px solid var(--beige); box-shadow: 0 12px 28px rgba(0, 0, 0, 0.7);
+    font-family: var(--font-mono); font-size: var(--fs-label); letter-spacing: var(--ls-label); text-transform: uppercase;
+  }
+  .moreMenu dl { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin: 0 0 4px; }
+  .moreMenu dt { color: var(--beige-mid); }
+  .moreMenu dd { margin: 0; color: var(--text); }
+  .moreMenu dd:global(.low) { color: var(--danger-hot); }
+  .moreMenu dd:global(.warn) { color: var(--beige); }
+  .moreMenu > button, .moreMenu > a {
+    display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 10px;
+    background: rgba(0, 0, 0, 0.35); border: 1px solid color-mix(in srgb, var(--beige) 30%, transparent);
+    color: var(--text); font: inherit; letter-spacing: inherit; text-transform: inherit; text-decoration: none;
+  }
+
+  /* under main, so the tab bar (inside it) sits over the bottom bar */
+  .bottombar { z-index: 5; justify-content: flex-end; padding: 0 4px env(safe-area-inset-bottom, 0px); }
+  .bbLine { width: auto; }
+  .bbLine > :global(.lab), .bbLine > :global(.val), .bbDot,
+  .bbRight > :global(.lab), .bbRight > :global(.val), .bbRight > :global(.sep) { display: none; }
+  .bbLine .bbRight { flex-direction: column; gap: 3px; }
+  .bbBtn { width: 52px; min-height: 26px; flex: 1; flex-direction: column; justify-content: center; gap: 5px; font-size: 0; padding: 4px 0; border: 0; background: none; color: var(--muted); }
+  .bbBtn i { color: var(--beige); }
+  /* the sixth tab */
+  .bbBtn[data-tour="context"]::after { content: "Dice" / ""; font-size: var(--fs-floor); letter-spacing: 0.08em; text-transform: uppercase; }
+  .bbBtn:only-of-type { min-height: 50px; }
+  .bbBtn i { font-size: 17px; }
+  .ticker { display: none; }
+}
+
+/* or the one-row top bar's min-content widens the whole shell on narrow phones */
+@media (max-width: 700px) {
+  .shell { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 380px) {
+  .charName { font-size: 13px; }
+  .hpBlock, .coinBlock { min-width: 50px; padding: 0 6px; }
+}

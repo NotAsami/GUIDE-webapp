@@ -365,3 +365,8 @@
    costs nothing. See lib/backdropFreeze for the mechanism. */
 .lvRow.lvQuiet::after { animation-play-state: paused; }
 :global(html[data-modal]) .prompt.hasLevel::after { animation-play-state: paused; }
+
+/* ---- Phones ---- clear the sub-screen links above the tab bar. */
+@media (max-width: 700px) {
+  .prompt { bottom: calc(var(--bar-bottom-h) + 56px); }
+}

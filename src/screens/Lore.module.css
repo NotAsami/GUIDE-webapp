@@ -11,8 +11,8 @@
 
 .lore {
   position: fixed;
-  top: calc(var(--bar-top-h) + var(--nav-top-gap) + var(--nav-h) + 46px);
-  bottom: calc(var(--bar-bottom-h) + 18px);
+  top: var(--screen-top);
+  bottom: var(--screen-bottom);
   left: 0; right: 0;
   z-index: 10;
   overflow-y: auto;
@@ -285,7 +285,7 @@ a.place:hover { border-color: var(--cyan); }
 .vV.muted { color: var(--muted); }
 
 .stateSub {
-  font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.14em;
+  font-family: var(--font-mono); font-size: max(10.5px, var(--fs-floor, 0px)); letter-spacing: 0.14em;
   color: var(--muted); text-transform: uppercase;
 }
 
@@ -334,7 +334,7 @@ a.place:hover { border-color: var(--cyan); }
   color: var(--beige-mid); text-transform: uppercase;
   display: flex; align-items: center; gap: 6px;
 }
-.ncKey i { color: var(--cyan); font-size: 9px; opacity: 0.8; }
+.ncKey i { color: var(--cyan); font-size: max(9px, var(--fs-floor, 0px)); opacity: 0.8; }
 .ncVal { font-family: var(--font-prose); font-size: 13.5px; line-height: 1.45; color: var(--text); }
 
 /* --- Relations --- */
