@@ -314,6 +314,8 @@ export type CharacterSheet = {
    *  payload a PLAYER has to read, and item_catalog is DM-only. Same
    *  snapshot-at-the-boundary rule as a granted item or feature. */
   pendingKit?: PendingKit
+  /** The class whose starting kit and skill picks this sheet has been given. */
+  classSetup?: string
   /** Skill picks waiting on the player — see PendingSkills. */
   pendingSkills?: PendingSkills
   /** A subclass choice waiting on the player — see PendingPath. */

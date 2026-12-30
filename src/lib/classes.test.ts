@@ -218,6 +218,17 @@ test('re-assigning replaces the class grants instead of duplicating them', () =>
   assert.equal(ids.filter(i => i === `${CLASS_GRANT_PREFIX}arbiter`).length, 1)
 })
 
+test('assigning the same class again hands out no second kit or skill picks', () => {
+  const cls: ClassDef = { ...ARBITER, skillChoices: ['arcana', 'history'], skillChooseN: 2 }
+  const first = assignClass(char(), 'arbiter', cls, FEATURES)
+  assert.ok(first.patch.sheet?.pendingSkills)
+  const answered = { ...first.patch.sheet, pendingSkills: undefined }
+  const second = assignClass(char({ sheet: answered }), 'arbiter', cls, FEATURES)
+  assert.equal(second.patch.sheet?.pendingSkills, undefined)
+  assert.equal(second.kitGranted + second.kitChoices + second.skillPicks, 0)
+  assert.equal(second.patch.inventory, undefined)
+})
+
 test('switching class clears the previous class grants but keeps everything else', () => {
   const first = assignClass(char(), 'arbiter', ARBITER, FEATURES)
   const withFeat = [...(first.patch.sheet?.features ?? []), { id: 'racial-1', name: 'Darkvision' }]

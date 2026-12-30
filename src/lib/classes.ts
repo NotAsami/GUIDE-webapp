@@ -547,7 +547,10 @@ export function assignClass(
   const hasHp = (sheet.hp?.max ?? 0) > 0
   const seedHp = !hasHp && hpFromClass != null
 
-  const { fixed, kit } = snapshotKit(classId, cls, itemData)
+  /* The starting kit and skill picks are once per class: assigning the same one
+     again leaves whatever the player has or has not answered. */
+  const again = sheet.classSetup === classId
+  const { fixed, kit } = again ? { fixed: [], kit: null } : snapshotKit(classId, cls, itemData)
   // Parked whatever the level — the Codex card surfaces it once the character
   // reaches cls.subclassLevel, which is what saves a level-up hook.
   const pendingPath = snapshotPaths(character, cls, classId, paths, featureData, shardTrees)
@@ -569,7 +572,7 @@ export function assignClass(
     pending,
     kitChoices: kit?.choices.length ?? 0,
     kitGranted: fixed.length,
-    skillPicks: (cls.skillChoices ?? []).length ? (cls.skillChooseN ?? 0) : 0,
+    skillPicks: !again && (cls.skillChoices ?? []).length ? (cls.skillChooseN ?? 0) : 0,
     hpFromClass,
     hpSeeded: seedHp,
     patch: {
@@ -586,14 +589,16 @@ export function assignClass(
         features: [carrier, ...grants, ...kept],
         // Absent rather than an empty shell: a prompt with nothing in it is
         // worse than no prompt.
-        ...(kit ? { pendingKit: kit } : { pendingKit: undefined }),
+        classSetup: classId,
+        pendingKit: again ? sheet.pendingKit : kit ?? undefined,
         // Skill proficiencies are the PLAYER's pick too, so they are parked the
         // same way rather than written here. The DM can still tick them by hand
         // in the Proficiencies card, which clears the prompt by satisfying it.
         ...(pendingPath ? { pendingPath } : { pendingPath: undefined }),
-        ...((cls.skillChooseN ?? 0) > 0 && (cls.skillChoices ?? []).length
-          ? { pendingSkills: { classId, className: cls.name, from: cls.skillChoices, count: cls.skillChooseN } }
-          : { pendingSkills: undefined }),
+        pendingSkills: again ? sheet.pendingSkills
+          : (cls.skillChooseN ?? 0) > 0 && (cls.skillChoices ?? []).length
+            ? { classId, className: cls.name, from: cls.skillChoices, count: cls.skillChooseN! }
+            : undefined,
       },
       spellbook: cls.caster === 'none'
         ? { ...sb, spellcasting: false }

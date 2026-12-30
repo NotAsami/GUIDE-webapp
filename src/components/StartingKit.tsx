@@ -277,7 +277,7 @@ export function StartingKit({ character, shardTrees, onUpdate }: {
                         {release.plan.offers.length} feature{release.plan.offers.length === 1 ? '' : 's'}
                       </span>
                     )}
-                    <span className={styles.mchip}>Ability score or feat</span>
+                    {hasAsi(release.plan.className, release.plan.toLevel) && <span className={styles.mchip}>Ability score or feat</span>}
                   </span>
                 </>
               )}
