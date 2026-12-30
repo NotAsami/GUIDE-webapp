@@ -23,8 +23,8 @@
      buttons but sat 7px INSIDE the meta line — invisible while the page scrolled
      the whole panel, obvious once the body is clipped here. 26 + 72 + 46 = 206
      is what Spellbook and Equipment already use, for this reason. */
-  top: calc(var(--bar-top-h) + var(--nav-top-gap) + var(--nav-h) + 46px);
-  bottom: calc(var(--bar-bottom-h) + 18px);
+  top: var(--screen-top);
+  bottom: var(--screen-bottom);
   left: 0; right: 0;
   z-index: 10;
   overflow-y: auto;
@@ -461,3 +461,19 @@
 }
 .downCue:hover { background: color-mix(in srgb, var(--danger) 24%, transparent); }
 .downCue:focus-visible { outline: 2px solid var(--danger-hot); outline-offset: 2px; }
+
+/* ---- Phones ---- */
+@media (max-width: 700px) {
+  .dashScroll { padding: 0 10px; }
+  .grid { grid-template-columns: minmax(0, 1fr); }
+  .dashHead { flex-wrap: wrap; gap: 4px 10px; }
+  .combatGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .abilityGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .savesGrid, .profChipsGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .skillsGrid { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-auto-flow: row; }
+  .hpBody { grid-template-columns: minmax(0, 1fr) 112px; }
+  .hpSide { min-width: 0; }
+  .exhTrack { gap: 4px; }
+  .abName { letter-spacing: 0; }
+  .wHead { flex-wrap: wrap; }
+}

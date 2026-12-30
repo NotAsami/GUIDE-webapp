@@ -13,8 +13,8 @@
    chrome stays pinned, only this moves. */
 .eq {
   position: fixed;
-  top: calc(var(--bar-top-h) + var(--nav-top-gap) + var(--nav-h) + 50px);
-  bottom: calc(var(--bar-bottom-h) + 22px);
+  top: calc(var(--screen-top) + 4px);
+  bottom: calc(var(--screen-bottom) + 4px);
   left: 0; right: 0;
   z-index: 10;
   overflow-y: auto;
@@ -1066,8 +1066,8 @@
 
 .sidebar {
   position: fixed;
-  top: calc(var(--bar-top-h) + var(--nav-top-gap) + var(--nav-h) + 50px);
-  bottom: calc(var(--bar-bottom-h) + 22px);
+  top: calc(var(--screen-top) + 4px);
+  bottom: calc(var(--screen-bottom) + 4px);
   right: 0;
   width: min(400px, 90vw);
   z-index: 40;
@@ -1359,3 +1359,13 @@
 /* flat damage an ammunition stack adds, shown before you fire rather than only
    in the toast afterwards */
 .amDmg { flex: 0 0 auto; color: var(--gold); font-size: var(--fs-label); letter-spacing: 0.1em; }
+
+/* ---- Phones ---- */
+@media (max-width: 700px) {
+  .eq { position: fixed; padding: 0; }
+  .eqGrid { grid-template-columns: minmax(0, 1fr); padding: 0 12px 12px; gap: 24px; }
+  .col { min-height: 0; }
+  .gearGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; grid-auto-rows: minmax(var(--gear-min-h), auto); }
+  .wcInner { grid-template-columns: 36px minmax(0, 1fr) 122px; column-gap: 10px; padding: 10px 10px 10px 14px; }
+  .weaponCard { --slot-w: 122px; }
+}

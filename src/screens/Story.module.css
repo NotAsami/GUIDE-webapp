@@ -28,8 +28,8 @@
 
 .story {
   position: fixed;
-  top: calc(var(--bar-top-h) + var(--nav-top-gap) + var(--nav-h) + 46px);
-  bottom: calc(var(--bar-bottom-h) + 18px);
+  top: var(--screen-top);
+  bottom: var(--screen-bottom);
   left: 0; right: 0;
   z-index: 10;
   padding: 0 34px;
@@ -507,4 +507,24 @@ a.chip:hover { color: var(--cyan-hot); border-color: var(--cyan-hot); }
   .arc { transition: none; }
   .wire line, .wireOff line { animation: none; stroke-dashoffset: 0; }
   .wireSide line, .node, .sideNode, .halo { animation: none; }
+}
+
+/* ---- Phones ---- */
+@media (max-width: 700px) {
+  /* The sigil and its leaders are solved for a wide canvas; a phone gets the
+     figures and the two lists stacked. */
+  .story { padding: 0 14px; }
+  .body { height: auto; min-height: 0; display: flex; flex-direction: column; }
+  .instrument, .leaders { display: none; }
+  .dossier { order: 2; position: static; }
+  .back { position: static; padding: 6px 0; }
+  .tabs { position: static; gap: 6px 20px; margin: 8px 0 16px; }
+  .tab { padding-bottom: 8px; }
+  .centre, .centre.gone { position: static; width: auto; opacity: 1; margin: 4px 0 18px; }
+  .centre.gone { display: none; }
+  .pct { font-size: 52px; }
+  .stack { position: static; display: flex; flex-direction: column; gap: 10px; }
+  .vrule { display: none; }
+  .vrule + .head { order: 2; margin-top: 16px; }
+  .reading { order: 3; overflow: visible; max-width: none; padding: 0 0 16px; }
 }

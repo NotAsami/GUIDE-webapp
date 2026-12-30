@@ -15,8 +15,8 @@
 
 .spellbook {
   position: fixed;
-  top: calc(var(--bar-top-h) + var(--nav-top-gap) + var(--nav-h) + 46px);
-  bottom: calc(var(--bar-bottom-h) + 18px);
+  top: var(--screen-top);
+  bottom: var(--screen-bottom);
   left: 0; right: 0;
   display: grid;
   grid-template-columns: 250px minmax(0, 1fr) 390px;
@@ -463,4 +463,11 @@
   .railCol { height: 330px; }
   .grimCol { height: 520px; }
   .detailCol { min-height: 460px; }
+}
+
+/* ---- Phones ---- */
+@media (max-width: 700px) {
+  .spellbook { padding: 0 10px; }
+  .spellRow { --cols: 16px minmax(0, 1fr) 56px 56px auto; gap: 6px; }
+  .spellRow .school, .spellRow .dimCell { display: none; }
 }

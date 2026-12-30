@@ -13,8 +13,8 @@
 
 .journal, .lensFixed {
   position: fixed;
-  top: calc(var(--bar-top-h) + var(--nav-top-gap) + var(--nav-h) + 46px);
-  bottom: calc(var(--bar-bottom-h) + 18px);
+  top: var(--screen-top);
+  bottom: var(--screen-bottom);
   left: 0; right: 0;
 }
 .journal {
@@ -429,3 +429,10 @@
   .overlay { padding: 16px; align-items: flex-start; overflow-y: auto; }
 }
 @media (prefers-reduced-motion: reduce) { .lift { transition: none; } }
+
+/* ---- Phones ---- */
+@media (max-width: 700px) {
+  .journal { padding: 0 10px; }
+  .boardGrid { padding: 18px 12px; }
+  .overlay { padding: 10px; }
+}

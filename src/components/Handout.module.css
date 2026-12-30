@@ -200,3 +200,10 @@
 }
 .lightbox img { max-width: 100%; max-height: calc(100% - 80px); object-fit: contain; }
 .lightbox .primary { flex: 0 0 auto; padding: 0 30px; }
+
+/* ---- Phones ---- */
+@media (max-width: 700px) {
+  .paper { padding: 36px 22px 30px; }
+  .body { padding: 18px 14px 24px; }
+  .lightbox { padding: 12px; }
+}

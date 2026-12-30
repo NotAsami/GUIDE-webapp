@@ -283,3 +283,12 @@
   background-position: top left, bottom right;
   background-size: calc(var(--cut) + var(--bw, 1px)) calc(var(--cut) + var(--bw, 1px));
 }
+
+/* ---- Phones ---- */
+@media (max-width: 700px) {
+  .overlay { padding: 6px; }
+  .pnInner { overflow-y: auto; }
+  .pnBody { flex: 0 0 auto; grid-template-columns: minmax(0, 1fr); grid-auto-rows: 480px 380px; padding: 12px 10px; }
+  .pnHeader { flex-wrap: wrap; padding: 14px 14px 12px; gap: 10px; }
+  .hdClose { width: auto; flex: 1 1 100%; }
+}

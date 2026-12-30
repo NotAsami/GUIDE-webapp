@@ -10,8 +10,8 @@
    one the region collapsed to zero and every card was invisible. */
 .features {
   position: fixed;
-  top: calc(var(--bar-top-h) + var(--nav-top-gap) + var(--nav-h) + 46px);
-  bottom: calc(var(--bar-bottom-h) + 18px);
+  top: var(--screen-top);
+  bottom: var(--screen-bottom);
   left: 0; right: 0;
   z-index: 10;
   display: flex;
@@ -575,3 +575,14 @@
 .ia.out .af { background: color-mix(in srgb, var(--danger) 55%, transparent); }
 .ia.out .ai { color: var(--danger); }
 .ia.out:hover .ai { color: var(--danger); box-shadow: none; }
+
+/* ---- Phones ---- */
+@media (max-width: 700px) {
+  .features { padding: 0 12px; gap: 10px; }
+  .chMeta { flex-wrap: wrap; justify-content: flex-end; }
+  .tabrow, .tab { flex: 1 1 0; min-width: 0; }
+  .tabrow { flex-basis: 100%; }
+  .filterrow { flex-basis: 100%; }
+  .controls { gap: 8px; }
+  .featScroll { padding: 12px 8px; }
+}

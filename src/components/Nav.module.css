@@ -307,3 +307,60 @@
     inset 0 0 28px color-mix(in srgb, var(--cyan) 18%, transparent),
     0 0 18px color-mix(in srgb, var(--cyan) 35%, transparent);
 }
+
+/* ---- Phones: both variants are one tab bar at the bottom ---- */
+@media (max-width: 700px) {
+  .navbar.hero, .navbar.dock {
+    position: fixed;
+    top: auto;
+    bottom: calc(4px + env(safe-area-inset-bottom, 0px));
+    left: 4px;
+    right: 60px;
+    transform: none;
+    gap: 3px;
+    z-index: 55;
+  }
+  .slot, .dock .slot { position: static; flex: 1; width: auto; min-width: 0; }
+  .btn, .dock .btn { --w: 100%; --h: 52px; --cut: 8px; }
+  .btn .inner, .dock .btn .inner { gap: 5px; }
+  .btn .icon, .dock .btn .icon { font-size: 17px; }
+  .btn .label, .dock .btn .label { font-size: 9px; letter-spacing: 0; }
+  .btn .marker { display: none; }
+  .btn:hover { transform: none; }
+  .dock .btn.active::after { top: -3px; }
+
+  /* Sub-screens: no hover on touch, so the open group's are a permanent row. */
+  .sub { display: none; }
+  .dock .slot:has(> .btn.active) .sub.below {
+    display: flex;
+    position: fixed;
+    top: auto;
+    bottom: calc(var(--bar-bottom-h) + 2px);
+    left: 4px;
+    right: 4px;
+    flex-direction: row;
+    justify-content: center;
+    gap: 6px;
+    opacity: 1;
+    pointer-events: auto;
+    transform: none !important;
+    padding: 2px 0 4px;
+    background: var(--bg-2);
+  }
+  .sub::before { display: none; }
+  .sub .btn, .dock .sub .btn { --w: 120px; --h: 40px; --cut: 7px; }
+  .sub .btn .inner { flex-direction: row; gap: 7px; }
+  :root:has(.dock .slot.hasSub > .btn.active) { --sub-h: 46px; }
+
+  .navMeta { display: none; }
+  .hint {
+    position: fixed;
+    top: auto;
+    bottom: calc(var(--bar-bottom-h) + 8px);
+    width: 100%;
+    text-align: center;
+    white-space: normal;
+  }
+  .hint .k { padding: 8px 8px; margin: 2px; }
+  .hintSep { display: none; }
+}

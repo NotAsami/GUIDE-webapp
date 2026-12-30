@@ -400,3 +400,38 @@
    forever, so while a panel is open it re-blurs the whole viewport twice a
    second for a caret nobody can see. See lib/backdropFreeze. */
 :global(html[data-modal]) .cursor { animation-play-state: paused; }
+
+/* ---- Phones ---- */
+@media (max-width: 700px) {
+  .main { padding: 10px 12px calc(var(--sub-h) + 10px); }
+
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: center;
+    gap: 7px 10px;
+    padding: env(safe-area-inset-top, 0px) 10px 0;
+  }
+  .topLeft, .topRight { display: contents; }
+  .topCenter { order: -2; flex: 1 1 calc(100% - 100px); min-width: 0; padding: 0; text-align: left; }
+  .charName { font-size: 14px; letter-spacing: 0.16em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .signOut { order: -1; margin: 0; min-width: 32px; min-height: 32px; display: inline-flex; align-items: center; justify-content: center; }
+  .statBlock { flex: 1 1 26%; min-width: 0; }
+  .statNum { font-size: 17px; }
+  .bar { width: 100%; }
+  .hpBlock { flex: 1 1 34%; justify-content: flex-end; }
+  .burdenBlock { display: flex; }
+  .burdenBlock :global(.lab) { display: none; }
+  .coinBlock { margin-right: auto; }
+
+  /* under main, so the tab bar (inside it) sits over the bottom bar */
+  .bottombar { z-index: 5; justify-content: flex-end; padding: 0 4px env(safe-area-inset-bottom, 0px); }
+  .bbLine { width: auto; }
+  .bbLine > :global(.lab), .bbLine > :global(.val), .bbDot,
+  .bbRight > :global(.lab), .bbRight > :global(.val), .bbRight > :global(.sep) { display: none; }
+  .bbLine .bbRight { flex-direction: column; gap: 3px; }
+  .bbBtn { width: 50px; min-height: 26px; flex: 1; justify-content: center; font-size: 0; padding: 4px 0; }
+  .bbBtn:only-of-type { min-height: 50px; }
+  .bbBtn i { font-size: 18px; }
+  .ticker { display: none; }
+}

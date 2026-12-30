@@ -266,3 +266,17 @@
 :global(html[data-modal]) .glyph .rotateSlow,
 :global(html[data-modal]) .glyph .rotateRev,
 :global(html[data-modal]) .glyph .pulse { animation-play-state: paused; }
+
+/* ---- Phones ---- */
+@media (max-width: 700px) {
+  .storyRow { flex-wrap: nowrap; gap: 8px; align-items: flex-start; margin-top: 24px; }
+  .cardWrap { flex: 1; min-width: 0; gap: 12px; }
+  .card { --w: 100%; --h: 132px; --cut: 11px; }
+  .inner { padding: 10px 8px; }
+  .telemetry, .cue, .tooltip { display: none; }
+  .emblem { width: 56px; height: 56px; }
+  .title { font-size: 9.5px; letter-spacing: 0.04em; justify-content: center; text-align: center; }
+  .pct { font-size: 26px; }
+  .pctSign { font-size: 16px; }
+  .pctLabel { letter-spacing: 0.04em; }
+}

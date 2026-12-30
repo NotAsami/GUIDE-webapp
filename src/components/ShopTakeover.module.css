@@ -364,3 +364,17 @@
 .rateNote i { color: var(--beige-dim); font-size: 9px; }
 .rateNote b { color: var(--beige); font-weight: 500; }
 .rSep { color: var(--beige-dim); }
+
+/* ---- Phones ---- */
+@media (max-width: 700px) {
+  .overlay { padding: 8px; }
+  .pnInner { overflow-y: auto; }
+  .sfHead { grid-template-columns: auto minmax(0, 1fr); gap: 10px 12px; padding: 14px 14px 12px; }
+  .portrait { grid-row: 1; width: 52px; height: 58px; }
+  .name { font-size: 20px; letter-spacing: 0.06em; overflow-wrap: anywhere; }
+  .desc { grid-row: 2; }
+  .leave { grid-column: 1 / -1; grid-row: 3; justify-self: stretch; }
+  .stock { flex: 0 0 auto; padding: 12px 14px 0; }
+  .stockScroll { overflow: visible; }
+  .stockGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

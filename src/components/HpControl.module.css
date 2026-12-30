@@ -133,3 +133,9 @@
 .hint, .error { margin: 0; font-family: var(--font-mono); font-size: 10.5px; line-height: 1.5; }
 .hint { color: var(--muted); }
 .error { color: var(--danger-hot); }
+
+/* ---- Phones ---- the pill sits at the right edge, so its undo line hangs from
+   the screen, not from the pill. */
+@media (max-width: 700px) {
+  .echo { position: fixed; top: calc(var(--bar-top-h) + 4px); left: auto; right: 8px; transform: none; }
+}

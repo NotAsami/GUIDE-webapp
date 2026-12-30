@@ -122,3 +122,8 @@
   .toast, .toast.out { animation: none; transform: none; opacity: 1; }
   .toast.corrupted .tgT { animation: none; }
 }
+
+/* ---- Phones ---- */
+@media (max-width: 700px) {
+  .layer { left: 10px; right: 10px; width: auto; }
+}

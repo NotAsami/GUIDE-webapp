@@ -56,7 +56,7 @@ export function HpControl({ character, effMax, updateSections }: Props) {
   function toggle() {
     if (open) return close()
     const r = pillRef.current!.getBoundingClientRect()
-    setPos({ top: r.bottom + 10, left: Math.max(12, r.left - 12) })
+    setPos({ top: r.bottom + 10, left: Math.max(12, Math.min(r.left - 12, innerWidth - 260)) })
     setAmount('')
     setError(null)
     setOpen(true)

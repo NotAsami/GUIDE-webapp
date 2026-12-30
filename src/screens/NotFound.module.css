@@ -211,3 +211,8 @@
 .up:hover { color: var(--cyan-hot); }
 
 .glyph { font-size: var(--fs-label); }
+
+/* ---- Phones ---- */
+@media (max-width: 700px) {
+  :global(body):has(.world) { --edge: 86%; }
+}

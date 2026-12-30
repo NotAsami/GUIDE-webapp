@@ -322,3 +322,14 @@ hr::after {
 /* Placeholders: the UA default (#757575) reads 2.2:1 on the dark fields. Lighter
    than typed text so the two never get confused, but still 4.5:1+. */
 ::placeholder { color: color-mix(in srgb, var(--muted) 88%, var(--bg)); opacity: 1; }
+
+/* ---- Phones / touch ---- */
+@media (pointer: coarse) {
+  html { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
+  button, a, [role="button"] { touch-action: manipulation; }
+  button, [role="button"] { user-select: none; -webkit-user-select: none; }
+  /* stands in for the tap highlight removed above */
+  button:active, a:active, [role="button"]:active { filter: brightness(1.3); }
+  /* under 16px iOS zooms the page on focus and never zooms back */
+  input, textarea, select { font-size: 16px !important; }
+}
