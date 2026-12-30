@@ -26,10 +26,10 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
-import type { AbilityKey, CatalogFeatureRow, CatalogFeatureData, CharacterRow, Feature, ShardTree } from '../lib/database.types'
+import type { AbilityKey, CatalogFeatureRow, CatalogFeatureData, CharacterRow, Feature, ShardTree, Spell } from '../lib/database.types'
 import { ABILITY_ABBR, ABILITY_ORDER, formatMod } from '../lib/dnd'
 import { ordinal } from '../lib/classes'
-import { ASI_LEVELS, asiUsed, hpGainOf, levelUnlocks, nextCurrentHp, type LevelUpChoices, type LevelUpPlan } from '../lib/levelup'
+import { asiUsed, hasAsi, hpGainOf, levelUnlocks, nextCurrentHp, type LevelUpChoices, type LevelUpPlan } from '../lib/levelup'
 import { prereqMet, prereqSummary } from '../lib/feats'
 import { useBackdropFreeze } from '../lib/backdropFreeze'
 import { Inline } from '../lib/markdown'
@@ -49,7 +49,7 @@ type HpMode = 'roll' | 'average' | 'manual'
 const blurb = (d: CatalogFeatureData) =>
   (d.light_description || d.summary || d.description || '').trim()
 
-export function LevelUpOverlay({ plan, feats, row, shardTrees, hp, tone = 'dm', blurBackdrop = true, onApply, onClose }: {
+export function LevelUpOverlay({ plan, feats, spells = [], spellPicks = 0, row, shardTrees, hp, tone = 'dm', blurBackdrop = true, onApply, onClose }: {
   plan: LevelUpPlan
   /** Who is walking it. Repoints the accent (operator amber ↔ player cyan) and
    *  the copy that says whose decision this is; the steps are identical,
@@ -62,6 +62,9 @@ export function LevelUpOverlay({ plan, feats, row, shardTrees, hp, tone = 'dm', 
   blurBackdrop?: boolean
   /** Published `category: 'feat'` rows — the library a feat pick assigns from. */
   feats: CatalogFeatureRow[]
+  /** The DM's shortlist, and how many of it may be taken. */
+  spells?: Spell[]
+  spellPicks?: number
   /** The character, so a feat's prerequisite can be CHECKED rather than printed.
    *  Passed whole because a prerequisite may ask about level, an effective
    *  ability score, or a feature on the sheet. */
@@ -85,6 +88,8 @@ export function LevelUpOverlay({ plan, feats, row, shardTrees, hp, tone = 'dm', 
      level unlocked" and the rest is an offer, not a surprise. */
   const [picks, setPicks] = useState<string[]>(() => plan.offers.filter(o => o.fresh).map(o => o.id))
   const [busy, setBusy] = useState(false)
+  const [learnIds, setLearnIds] = useState<string[]>([])
+  const [spellQuery, setSpellQuery] = useState('')
 
   /* Pause the decorations under the scrim. Without this the rotating Codex
      sigil invalidates the backdrop blur every frame — see lib/backdropFreeze. */
@@ -131,7 +136,12 @@ export function LevelUpOverlay({ plan, feats, row, shardTrees, hp, tone = 'dm', 
    *  what is being taken. */
   const effectivePicks = picks.filter(id => offerPrereq.get(id)?.ok !== false)
 
-  const isAsiLevel = ASI_LEVELS.includes(plan.toLevel)
+  const isAsiLevel = hasAsi(plan.className, plan.toLevel)
+  const known = new Set((row.spellbook?.spells ?? []).map(s => s.spell_id))
+  const offered = spells.filter(s => !known.has(s.spell_id)).sort((a, b) => a.level - b.level || a.name.localeCompare(b.name))
+  const picksDue = Math.min(spellPicks, offered.length)
+  const learned = offered.filter(s => learnIds.includes(s.id))
+  const picksLeft = Math.max(0, picksDue - learned.length)
   /* What things the character ALREADY HAS turn on at the new level — a note
      gated `level >= 7` used to surface only on the next roll it touched. */
   const unlocks = useMemo(() => levelUnlocks(row, shardTrees, plan.toLevel), [row, shardTrees, plan.toLevel])
@@ -152,6 +162,9 @@ export function LevelUpOverlay({ plan, feats, row, shardTrees, hp, tone = 'dm', 
     return { ...prev, [k]: at + by }
   })
 
+  const toggleSpell = (id: string) =>
+    setLearnIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : picksLeft ? [...prev, id] : prev)
+
   const toggle = (id: string) =>
     setPicks(prev => (prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]))
 
@@ -162,6 +175,7 @@ export function LevelUpOverlay({ plan, feats, row, shardTrees, hp, tone = 'dm', 
       asiAlloc: adv === 'asi' ? alloc : {},
       feat: adv === 'feat' ? feat : null,
       featureIds: effectivePicks,
+      spells: learned,
     })
     setBusy(false)
     if (ok) onClose()
@@ -361,114 +375,112 @@ export function LevelUpOverlay({ plan, feats, row, shardTrees, hp, tone = 'dm', 
             </section>
 
             {/* ---- 03 ABILITY SCORE / FEAT ---- */}
-            <section className={styles.step}>
+            <section className={cx(styles.step, !isAsiLevel && styles.dim)}>
               <div className={styles.stepHead}>
                 <span className={styles.sn}>03</span>
                 <span className={styles.st}>Ability Score / Feat</span>
                 <span className={cx(styles.tag, isAsiLevel ? styles.cond : styles.off)}>
-                  {isAsiLevel ? 'ASI level' : 'Off-schedule'}
+                  {isAsiLevel ? 'ASI level' : 'Not this level'}
                 </span>
               </div>
               <div className={styles.card}>
-                <div className={styles.seg}>
-                  {([
-                    ['asi', 'fa-arrow-up-9-1', 'Ability Score Improvement', '+2 to one, or +1 to two'],
-                    ['feat', 'fa-star', 'Take a Feat', 'Pick one from the catalog'],
-                  ] as const).map(([k, ic, t, s]) => (
-                    <button key={k} type="button" className={cx(styles.segopt, adv === k && styles.sel)}
-                      onClick={() => setAdv(k)}>
-                      <Icon name={ic} />
-                      <span className={styles.sx}><span className={styles.t}>{t}</span><span className={styles.s}>{s}</span></span>
-                    </button>
-                  ))}
-                </div>
-
-                {!isAsiLevel && (
-                  <div className={styles.subnote} style={{ marginTop: 0, marginBottom: 11 }}>
-                    <i className="fa-solid fa-circle-info" /> Level {plan.toLevel} is not on the
-                    standard 4 · 8 · 12 · 16 · 19 ladder. A Fighter (6, 14), a Rogue (10) and plenty
-                    of homebrew get one anyway — the step stays open, so commit only if the class
-                    grants one here. Leave it untouched and nothing is written.
-                  </div>
-                )}
-
-                {adv === 'asi' ? <>
-                  <div className={styles.asibank}>
-                    Points allocated
-                    <span className={styles.pips}>
-                      {[0, 1].map(i => <span key={i} className={cx(styles.pip, i < used && styles.used)} />)}
-                    </span>
-                    <span className={styles.ct}>{used} / 2</span>
-                    &nbsp;·&nbsp; +2 to one ability, or +1 to two
-                  </div>
-                  <div className={styles.abils}>
-                    {ABILITY_ORDER.map(k => {
-                      const base = plan.abilityScores[k]
-                      const add = alloc[k] ?? 0
-                      const nv = base + add
-                      return (
-                        <div key={k} className={cx(styles.ab, add > 0 && styles.bumped)}>
-                          <div className={styles.abtop}>
-                            <span className={styles.abname}>{ABILITY_ABBR[k]}</span>
-                            <span className={styles.abval}>
-                              {add > 0
-                                ? <><span className={styles.nv}>{nv}</span><span className={styles.pl}>+{add}</span></>
-                                : nv}
-                            </span>
-                          </div>
-                          <div className={styles.abctl}>
-                            <button type="button" aria-label={`Lower ${ABILITY_ABBR[k]}`}
-                              disabled={add <= 0} onClick={() => bump(k, -1)}>−</button>
-                            <button type="button" aria-label={`Raise ${ABILITY_ABBR[k]}`}
-                              disabled={used >= 2 || nv >= 20} onClick={() => bump(k, 1)}>+</button>
-                          </div>
-                        </div>
-                      )
-                    })}
-                  </div>
-                </> : feats.length ? <>
-                  <div className={styles.pick}>
-                    {feats.map(f => {
-                      const pr = prereq.get(f.id)
-                      const blocked = pr ? !pr.ok : false
-                      return (
-                        <button key={f.id} type="button" disabled={blocked}
-                          className={cx(styles.row, featId === f.id && styles.sel, blocked && styles.locked)}
-                          title={blocked ? prereqSummary(pr!) ?? undefined : undefined}
-                          onClick={() => setFeatId(featId === f.id ? null : f.id)}>
-                          <span className={styles.rk}>
-                            <Icon name={blocked ? 'fa-lock' : f.data.icon || 'fa-star'} />
-                          </span>
-                          <span className={styles.rx}>
-                            <span className={styles.rn}>{f.data.name}</span>
-                            {blurb(f.data) && <span className={styles.rd}><Inline text={blurb(f.data)} /></span>}
-                            {f.data.prerequisite && (
-                              <span className={cx(styles.rpre, blocked && styles.rpreUnmet)}>
-                                {blocked
-                                  ? <>Requires {pr!.unmet.join(', ')} — not met</>
-                                  : <>Requires <Inline text={f.data.prerequisite} />
-                                    {pr?.unparsed.length ? <> · <span className={styles.rpreOpen}>{pr.unparsed.join(', ')} not checked</span></> : null}</>}
-                              </span>
-                            )}
-                          </span>
-                          <span className={styles.rsrc}>Feat</span>
-                          <span className={styles.rcheck}><i className="fa-solid fa-check" /></span>
-                        </button>
-                      )
-                    })}
-                  </div>
-                  <div className={styles.subnote}>
-                    <i className="fa-solid fa-arrow-turn-up" /> Taking a feat assigns that catalog
-                    feature to {plan.name.split(' ')[0]} — the same library the Features catalog
-                    feeds. Prerequisites are shown, <b>not enforced</b>.
-                  </div>
-                </> : (
+                {!isAsiLevel ? (
                   <div className={styles.empty}>
-                    <i className="fa-solid fa-circle-info" />
-                    <span>No <b>Feat</b> features in the catalog yet. Author one under Catalog →
-                      Features with category <b>Feat</b>, and it appears here.</span>
+                    <i className="fa-solid fa-lock" />
+                    <span>{plan.className} gets no ability score increase or feat at level {plan.toLevel}.</span>
                   </div>
-                )}
+                ) : <>
+                  <div className={styles.seg}>
+                    {([
+                      ['asi', 'fa-arrow-up-9-1', 'Ability Score Improvement', '+2 to one, or +1 to two'],
+                      ['feat', 'fa-star', 'Take a Feat', 'Pick one from the catalog'],
+                    ] as const).map(([k, ic, t, s]) => (
+                      <button key={k} type="button" className={cx(styles.segopt, adv === k && styles.sel)}
+                        onClick={() => setAdv(k)}>
+                        <Icon name={ic} />
+                        <span className={styles.sx}><span className={styles.t}>{t}</span><span className={styles.s}>{s}</span></span>
+                      </button>
+                    ))}
+                  </div>
+
+                  {adv === 'asi' ? <>
+                    <div className={styles.asibank}>
+                      Points allocated
+                      <span className={styles.pips}>
+                        {[0, 1].map(i => <span key={i} className={cx(styles.pip, i < used && styles.used)} />)}
+                      </span>
+                      <span className={styles.ct}>{used} / 2</span>
+                      &nbsp;·&nbsp; +2 to one ability, or +1 to two
+                    </div>
+                    <div className={styles.abils}>
+                      {ABILITY_ORDER.map(k => {
+                        const base = plan.abilityScores[k]
+                        const add = alloc[k] ?? 0
+                        const nv = base + add
+                        return (
+                          <div key={k} className={cx(styles.ab, add > 0 && styles.bumped)}>
+                            <div className={styles.abtop}>
+                              <span className={styles.abname}>{ABILITY_ABBR[k]}</span>
+                              <span className={styles.abval}>
+                                {add > 0
+                                  ? <><span className={styles.nv}>{nv}</span><span className={styles.pl}>+{add}</span></>
+                                  : nv}
+                              </span>
+                            </div>
+                            <div className={styles.abctl}>
+                              <button type="button" aria-label={`Lower ${ABILITY_ABBR[k]}`}
+                                disabled={add <= 0} onClick={() => bump(k, -1)}>−</button>
+                              <button type="button" aria-label={`Raise ${ABILITY_ABBR[k]}`}
+                                disabled={used >= 2 || nv >= 20} onClick={() => bump(k, 1)}>+</button>
+                            </div>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  </> : feats.length ? <>
+                    <div className={styles.pick}>
+                      {feats.map(f => {
+                        const pr = prereq.get(f.id)
+                        const blocked = pr ? !pr.ok : false
+                        return (
+                          <button key={f.id} type="button" disabled={blocked}
+                            className={cx(styles.row, featId === f.id && styles.sel, blocked && styles.locked)}
+                            title={blocked ? prereqSummary(pr!) ?? undefined : undefined}
+                            onClick={() => setFeatId(featId === f.id ? null : f.id)}>
+                            <span className={styles.rk}>
+                              <Icon name={blocked ? 'fa-lock' : f.data.icon || 'fa-star'} />
+                            </span>
+                            <span className={styles.rx}>
+                              <span className={styles.rn}>{f.data.name}</span>
+                              {blurb(f.data) && <span className={styles.rd}><Inline text={blurb(f.data)} /></span>}
+                              {f.data.prerequisite && (
+                                <span className={cx(styles.rpre, blocked && styles.rpreUnmet)}>
+                                  {blocked
+                                    ? <>Requires {pr!.unmet.join(', ')} — not met</>
+                                    : <>Requires <Inline text={f.data.prerequisite} />
+                                      {pr?.unparsed.length ? <> · <span className={styles.rpreOpen}>{pr.unparsed.join(', ')} not checked</span></> : null}</>}
+                                </span>
+                              )}
+                            </span>
+                            <span className={styles.rsrc}>Feat</span>
+                            <span className={styles.rcheck}><i className="fa-solid fa-check" /></span>
+                          </button>
+                        )
+                      })}
+                    </div>
+                    <div className={styles.subnote}>
+                      <i className="fa-solid fa-arrow-turn-up" /> Taking a feat assigns that catalog
+                      feature to {plan.name.split(' ')[0]} — the same library the Features catalog
+                      feeds. Prerequisites are shown, <b>not enforced</b>.
+                    </div>
+                  </> : (
+                    <div className={styles.empty}>
+                      <i className="fa-solid fa-circle-info" />
+                      <span>No <b>Feat</b> features in the catalog yet. Author one under Catalog →
+                        Features with category <b>Feat</b>, and it appears here.</span>
+                    </div>
+                  )}
+                </>}
               </div>
             </section>
 
@@ -592,11 +604,47 @@ export function LevelUpOverlay({ plan, feats, row, shardTrees, hp, tone = 'dm', 
               </div>
             </section>
 
-            {/* ---- 06 WHAT CHANGES ---- */}
-            {unlocks.length > 0 && (
+            {/* ---- 06 NEW SPELLS ---- */}
+            {picksDue > 0 && (
               <section className={styles.step}>
                 <div className={styles.stepHead}>
                   <span className={styles.sn}>06</span>
+                  <span className={styles.st}>New Spells</span>
+                  <span className={cx(styles.tag, styles.cond)}>{learned.length} / {picksDue} picked</span>
+                </div>
+                <div className={styles.card}>
+                  {offered.length > 8 && (
+                    <input type="search" className={styles.spellSearch} value={spellQuery} aria-label="Search spells"
+                      placeholder="Search spells…" onChange={e => setSpellQuery(e.target.value)} />
+                  )}
+                  <div className={styles.pick}>
+                    {offered.filter(sp => `${sp.name} ${sp.school}`.toLowerCase().includes(spellQuery.trim().toLowerCase())).map(sp => {
+                      const sel = learnIds.includes(sp.id)
+                      return (
+                        <button key={sp.id} type="button" aria-pressed={sel} disabled={!sel && !picksLeft}
+                          className={cx(styles.row, sel && styles.sel, !sel && !picksLeft && styles.locked)}
+                          onClick={() => toggleSpell(sp.id)}>
+                          <span className={styles.rk}><Icon name={sp.icon || 'fa-wand-sparkles'} /></span>
+                          <span className={styles.rx}>
+                            <span className={styles.rn}>{sp.name}</span>
+                            {sp.desc && <span className={styles.rd}><Inline text={sp.desc} /></span>}
+                            <span className={styles.rpre}>{sp.school} · {sp.castingTime} · {sp.range}</span>
+                          </span>
+                          <span className={styles.rsrc}>{sp.level ? `Level ${sp.level}` : 'Cantrip'}</span>
+                          <span className={styles.rcheck}><i className="fa-solid fa-check" /></span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+              </section>
+            )}
+
+            {/* ---- 07 WHAT CHANGES ---- */}
+            {unlocks.length > 0 && (
+              <section className={styles.step}>
+                <div className={styles.stepHead}>
+                  <span className={styles.sn}>{picksDue > 0 ? '07' : '06'}</span>
                   <span className={styles.st}>What Changes</span>
                   <span className={cx(styles.tag, styles.cond)}>Unlocked at {plan.toLevel}</span>
                 </div>
@@ -656,7 +704,7 @@ export function LevelUpOverlay({ plan, feats, row, shardTrees, hp, tone = 'dm', 
                     </span>
                   </div>
                 )}
-                {adv === 'asi' ? (
+                {!isAsiLevel ? null : adv === 'asi' ? (
                   <div className={cx(styles.sumline, asiParts.length ? styles.add : styles.muted)}>
                     <i className="fa-solid fa-arrow-up-9-1" /><span className={styles.k}>ASI</span>
                     <span className={styles.v}>{asiParts.length ? asiParts.join(', ') : 'unassigned'}</span>
@@ -673,6 +721,12 @@ export function LevelUpOverlay({ plan, feats, row, shardTrees, hp, tone = 'dm', 
                     <span className={styles.v}>{takenFeatures.map(o => o.data.name).join(', ')}</span>
                   </div>
                 )}
+                {picksDue > 0 && (
+                  <div className={cx(styles.sumline, learned.length ? styles.add : styles.muted)}>
+                    <i className="fa-solid fa-book" /><span className={styles.k}>Spells</span>
+                    <span className={styles.v}>{learned.length ? learned.map(s => s.name).join(', ') : 'none chosen'}</span>
+                  </div>
+                )}
                 {plan.caster !== 'none' && plan.caster !== 'pact' && (
                   <div className={cx(styles.sumline, slotsGained > 0 ? styles.add : styles.muted)}>
                     <i className="fa-solid fa-wand-sparkles" /><span className={styles.k}>Slots</span>
@@ -684,11 +738,11 @@ export function LevelUpOverlay({ plan, feats, row, shardTrees, hp, tone = 'dm', 
                 <button type="button" className={cx(con.btn, con.ghost)} onClick={onClose} disabled={busy}>
                   <span className={con.bf} /><span className={con.bi}><i className="fa-solid fa-xmark" /> {mine ? 'Not yet' : 'Cancel'}</span>
                 </button>
-                <button type="button" className={cx(con.btn, mine ? con.cyan : con.amber)} onClick={() => void apply()} disabled={busy}>
+                <button type="button" className={cx(con.btn, mine ? con.cyan : con.amber)} onClick={() => void apply()} disabled={busy || picksLeft > 0}>
                   <span className={con.bf} />
                   <span className={con.bi}>
                     <i className="fa-solid fa-circle-check" />{' '}
-                    {busy ? 'Applying…' : mine ? `Confirm Level ${plan.toLevel}` : 'Apply Level-Up'}
+                    {busy ? 'Applying…' : picksLeft ? `Pick ${picksLeft} more spell${picksLeft > 1 ? 's' : ''}` : mine ? `Confirm Level ${plan.toLevel}` : 'Apply Level-Up'}
                   </span>
                 </button>
               </div>

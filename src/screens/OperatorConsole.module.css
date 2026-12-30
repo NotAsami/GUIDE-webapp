@@ -3070,6 +3070,11 @@ div.skWarn { cursor: default; }
   border: 1.5px solid var(--bc);
   clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
 }
+.advSpells { margin-top: 14px; }
+.advSpells .searchWrap { margin-top: 7px; }
+.advSpells .catList { max-height: 220px; }
+.advPicks { display: flex; align-items: center; gap: 10px; margin-top: 9px; }
+.advPicks input { width: 80px; }
 .advActs { display: flex; gap: 10px; margin-top: 14px; }
 .advActs .btn { flex: 1 1 0; }
 

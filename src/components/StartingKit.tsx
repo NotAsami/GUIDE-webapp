@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import type {
   CharacterRow, CharacterUpdate, EquippedGear, InventoryItem, Json, PendingPathOption, ShardTree,
 } from '../lib/database.types'
-import { pendingLevelStale, takeLevelPatch, type LevelUpChoices } from '../lib/levelup'
+import { hasAsi, pendingLevelStale, takeLevelPatch, type LevelUpChoices } from '../lib/levelup'
 import { useBackdropFreeze } from '../lib/backdropFreeze'
 import { LevelUpOverlay } from './LevelUpOverlay'
 import {
@@ -267,7 +267,7 @@ export function StartingKit({ character, shardTrees, onUpdate }: {
                 <>
                   <span className={styles.lvD}>
                     Roll your own hit die, take what {release.plan.className} opens at{' '}
-                    {release.plan.toLevel}, and spend your ability points. Nothing is written until
+                    {release.plan.toLevel}{release.spells ? ', pick your spells' : ''}{hasAsi(release.plan.className, release.plan.toLevel) ? ', and spend your ability points' : ''}. Nothing is written until
                     you confirm.
                   </span>
                   <span className={styles.lvMeta}>
@@ -298,6 +298,8 @@ export function StartingKit({ character, shardTrees, onUpdate }: {
           blurBackdrop={false}
           plan={release.plan}
           feats={release.feats}
+          spells={release.spells}
+          spellPicks={release.spellPicks}
           row={character}
           shardTrees={shardTrees}
           hp={{ current: sheet.hp?.current ?? 0, max: sheet.hp?.max ?? 0 }}
