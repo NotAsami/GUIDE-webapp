@@ -180,22 +180,25 @@ export function Spellbook() {
     setCastLevelById(prev => ({ ...prev, [selectedSpell.id]: next }))
   }
 
+  /** The spellbook with this cast's slot spent; `null` for a cantrip. Call only
+   *  when `canCast`. */
+  function spendSlot(): CharacterSpellbook | null {
+    if (cantrip) return null
+    if (pactInfo) return { ...sb, pactExpended: (sb.pactExpended ?? 0) + 1 }
+    return { ...sb, slots: slots.map(s => (s.level === castLevel ? { ...s, expended: s.expended + 1 } : s)) }
+  }
+
+  /** A cast at a party member costs the same slot a plain cast does. */
+  function spendForPartyCast() {
+    const next = spendSlot()
+    if (next) void updateSection('spellbook', next)
+  }
+
   async function castSpell() {
     if (!selectedSpell) return
     const sp = selectedSpell
-    let nextSb: CharacterSpellbook | null = null
-    if (!cantrip) {
-      if (pactInfo) {
-        if (pactInfo.avail <= 0) { pushNote('No Pact Slots Remaining'); return }
-        nextSb = { ...sb, pactExpended: (sb.pactExpended ?? 0) + 1 }
-      } else {
-        const slot = slots.find(s => s.level === castLevel)
-        const avail = slot ? slot.total - slot.expended : 0
-        if (avail <= 0) { pushNote(`No L${castLevel} Slots Remaining`); return }
-        const nextSlots = slots.map(s => (s.level === castLevel ? { ...s, expended: s.expended + 1 } : s))
-        nextSb = { ...sb, slots: nextSlots }
-      }
-    }
+    if (!canCast) { pushNote(pactInfo ? 'No Pact Slots Remaining' : `No L${castLevel} Slots Remaining`); return }
+    const nextSb = spendSlot()
 
     // CASTING IS AN ACTIVATION. A `once` contribution on a spell arms rather
     // than applying, exactly as it does on a feature — but a feature arms from
@@ -486,6 +489,7 @@ export function Spellbook() {
                       noteFlash={noteFlash}
                       onStep={stepCast}
                       onCast={castSpell}
+                      onPartySpend={spendForPartyCast}
                       onTogglePrepare={togglePrepare}
                     />
                   ) : (
@@ -712,7 +716,7 @@ function SpellRow({ sp, ready, selected, preparing, onSelect }: { sp: Spell; rea
 
 function SpellDetail({
   spell, cantrip, preparing, pact, showStepper, castLevel, min, max, canCast, dmgInfo, attackBonus, roll, fresh, flashOn,
-  noteText, noteFlash, onStep, onCast, onTogglePrepare,
+  noteText, noteFlash, onStep, onCast, onPartySpend, onTogglePrepare,
 }: {
   spell: Spell
   cantrip: boolean
@@ -735,6 +739,7 @@ function SpellDetail({
   noteFlash: boolean
   onStep: (delta: number) => void
   onCast: () => void
+  onPartySpend: () => void
   onTogglePrepare: () => void
 }) {
   const ic = spellIcon(spell)
@@ -868,7 +873,7 @@ function SpellDetail({
               </span>
             </button>
           )}
-          {spell.partyCastable && <PartyCastButton spell={spell} />}
+          {spell.partyCastable && <PartyCastButton spell={spell} disabled={!canCast} onSpend={onPartySpend} />}
         </div>
       </div>
     </div>
@@ -883,7 +888,7 @@ function SpellDetail({
  *  handoff: no range check, no concentration tracking, no save adjudication —
  *  it just rolls (heal mode) or authors (effect mode) the number/status and
  *  applies it. */
-function PartyCastButton({ spell }: { spell: Spell }) {
+function PartyCastButton({ spell, disabled, onSpend }: { spell: Spell; disabled: boolean; onSpend: () => void }) {
   const { addRoll } = useRollLog()
   const [open, setOpen] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -920,13 +925,14 @@ function PartyCastButton({ spell }: { spell: Spell }) {
     const res = await castPartyEffect(member.id, heal, effect)
     setBusy(false)
     if (!res.ok) { setNote('Cast failed — try again.'); return }
+    onSpend()
     addRoll({ kind: 'custom', title: spell.name, subtitle: `Cast on ${member.name}`, icon: spellIcon(spell), lines: [line] })
     setOpen(false)
   }
 
   return (
     <>
-      <button type="button" className={`${styles.actBtn} ${styles.party}`} onClick={() => void openPicker()} aria-label={`Cast ${spell.name} on a party member`}>
+      <button type="button" className={`${styles.actBtn} ${styles.party}`} disabled={disabled} onClick={() => void openPicker()} aria-label={`Cast ${spell.name} on a party member`}>
         <span className={styles.abFrame} /><span className={styles.abInner}><i className="fa-solid fa-hand-holding-heart" /></span>
       </button>
       {open && createPortal(
