@@ -108,6 +108,7 @@ export function Inventory() {
   const [popupId, setPopupId] = useState<string | null>(null)
   const [denyKind, setDenyKind] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [loadOpen, setLoadOpen] = useState(false) // phone only: LOAD / COIN folds away
 
   // "NEW" badge dismissal (docs/notes.md:63) — persisted, not local-only, so it
   // survives reload and follows the player across devices. `locallyCleared`
@@ -548,7 +549,14 @@ export function Inventory() {
         </section>
 
         {/* ===================== RIGHT — LOAD / COIN ===================== */}
-        <section className={`${styles.col} ${styles.right}`} aria-label="Load and coin">
+        <section className={`${styles.col} ${styles.right}${loadOpen ? ' ' + styles.open : ''}`} aria-label="Load and coin">
+          <button type="button" className={styles.accHead} aria-expanded={loadOpen} onClick={() => setLoadOpen(o => !o)}>
+            <span className={styles.chNum}>02</span>
+            <span className={styles.chTitle}>Load / Coin</span>
+            <span className={styles.miniBar} aria-hidden="true"><i style={{ width: `${fillPct}%` }} /></span>
+            <span className={`${styles.accRead}${overBurdened ? ' ' + styles.warn : ''}`}>{load.current} / {load.max} lb</span>
+            <i className={`fa-solid ${loadOpen ? 'fa-chevron-down' : 'fa-chevron-up'}`} aria-hidden="true" />
+          </button>
           <div className={styles.colHeader}>
             <span className={styles.chNum}>02</span>
             <span className={styles.chTitle}>Load / Coin</span>

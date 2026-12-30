@@ -472,7 +472,7 @@
   .col { flex: 0 0 auto; }
   .headPanel { flex: none; height: 420px; }
   .connectors { display: none; }
-  .picker { width: calc(100vw - 20px); }
+  .picker { width: calc(calc(100vw / var(--ui-scale, 1)) - 20px); }
   .pkList { grid-template-columns: minmax(0, 1fr); }
 }
 

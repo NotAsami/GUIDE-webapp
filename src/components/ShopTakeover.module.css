@@ -177,7 +177,7 @@
 .coinBadge.sp .ci { background: var(--silver); color: var(--bg); }
 .coinBadge.cp { --bc: color-mix(in srgb, var(--copper) 55%, transparent); }
 .coinBadge.cp .ci { background: var(--copper); color: var(--bg); }
-.ci { width: 18px; height: 18px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-weight: 700; font-size: 8.5px; line-height: 1; }
+.ci { width: 18px; height: 18px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-weight: 700; font-size: max(8.5px, var(--fs-floor, 0px)); line-height: 1; }
 .cval { font-family: var(--font-mono); font-size: 13px; font-weight: 500; color: var(--text); line-height: 1; font-variant-numeric: tabular-nums; }
 .clab { font-family: var(--font-mono); font-size: var(--fs-label); letter-spacing: var(--ls-label); color: var(--muted); text-transform: uppercase; }
 
@@ -361,7 +361,7 @@
   font-family: var(--font-mono); font-size: var(--fs-label); letter-spacing: var(--ls-label);
   color: var(--muted); text-transform: uppercase;
 }
-.rateNote i { color: var(--beige-dim); font-size: 9px; }
+.rateNote i { color: var(--beige-dim); font-size: max(9px, var(--fs-floor, 0px)); }
 .rateNote b { color: var(--beige); font-weight: 500; }
 .rSep { color: var(--beige-dim); }
 

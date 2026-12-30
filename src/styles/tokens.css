@@ -128,7 +128,12 @@
 @media (max-width: 700px) {
   :root {
     --sub-h: 0px;
-    --bar-top-h:     calc(112px + env(safe-area-inset-top, 0px));
+    /* Nothing on a phone is set smaller than this (see the max() font sizes). */
+    --fs-floor: 11px;
+    --fs-micro:  10px;
+    --fs-label:  12px;
+    --fs-kicker: 12px;
+    --bar-top-h:     calc(56px + env(safe-area-inset-top, 0px));
     --bar-bottom-h:  calc(60px + env(safe-area-inset-bottom, 0px));
     --screen-top:    calc(var(--bar-top-h) + 8px);
     --screen-bottom: calc(var(--bar-bottom-h) + var(--sub-h));

@@ -110,7 +110,7 @@
   top: 8px;
   left: 14px;
   font-family: var(--font-mono);
-  font-size: 8.5px;
+  font-size: max(8.5px, var(--fs-floor, 0px));
   letter-spacing: 0.2em;
   color: var(--cyan);
   opacity: 0.7;
@@ -239,7 +239,7 @@
 .dock .btn .inner { gap: 6px; }
 .dock .btn .icon { font-size: 20px; }
 .dock .btn .label { font-size: var(--fs-label); letter-spacing: var(--ls-label); }
-.dock .btn .marker { top: 6px; left: 12px; font-size: 8px; }
+.dock .btn .marker { top: 6px; left: 12px; font-size: max(8px, var(--fs-floor, 0px)); }
 
 /* Dock renders every sub in the .below column (Nav.tsx): an "above" sub would
    clip against the topbar — the same fix the mockups made. */
@@ -309,6 +309,9 @@
 }
 
 /* ---- Phones: both variants are one tab bar at the bottom ---- */
+/* Phone-only names and the strip's "this screen" button. */
+.label.short, .selfSub { display: none; }
+
 @media (max-width: 700px) {
   .navbar.hero, .navbar.dock {
     position: fixed;
@@ -324,7 +327,7 @@
   .btn, .dock .btn { --w: 100%; --h: 52px; --cut: 8px; }
   .btn .inner, .dock .btn .inner { gap: 5px; }
   .btn .icon, .dock .btn .icon { font-size: 17px; }
-  .btn .label, .dock .btn .label { font-size: 9px; letter-spacing: 0; }
+  .btn .label, .dock .btn .label { font-size: max(9px, var(--fs-floor, 0px)); letter-spacing: 0; }
   .btn .marker { display: none; }
   .btn:hover { transform: none; }
   .dock .btn.active::after { top: -3px; }
@@ -363,4 +366,34 @@
   }
   .hint .k { padding: 8px 8px; margin: 2px; }
   .hintSep { display: none; }
+
+  /* Sam's phone design: flat icon tabs, a cyan strip of sub-screens above. */
+  .label.long { display: none; }
+  .label.short { display: block; }
+  .selfSub { display: contents; }
+  .frame { display: none; }
+  .btn .inner, .dock .btn .inner { background: none; box-shadow: none; }
+  .btn .icon, .dock .btn .icon { color: var(--beige); }
+  .btn .label, .dock .btn .label { font-size: var(--fs-floor); letter-spacing: 0.08em; }
+  .btn.active .icon { color: var(--cyan-hot); text-shadow: 0 0 12px var(--cyan); }
+  .btn.active .label { color: var(--cyan-hot); }
+  .slot > .btn.active::before { content: ""; position: absolute; top: 0; left: 18%; right: 18%; height: 2px; background: var(--cyan); box-shadow: 0 0 10px var(--cyan); }
+  .dock .btn.active::after { display: none; }
+
+  .dock .slot:has(> .btn.active) .sub.below {
+    left: 0; right: 0; bottom: var(--bar-bottom-h); padding: 4px 10px;
+    border-top: 1px solid color-mix(in srgb, var(--cyan) 35%, transparent);
+  }
+  .sub .btn, .dock .sub .btn { flex: 1; --w: 100%; --h: 36px; border: 1px solid color-mix(in srgb, var(--cyan) 30%, transparent); }
+  .sub .btn .icon { display: none; }
+  .sub .btn.subActive, .sub .btn.active { border-color: var(--cyan); background: color-mix(in srgb, var(--cyan) 16%, transparent); }
+  .sub .btn.subActive .label { color: var(--cyan-hot); }
+}
+
+/* The strip in the design's order: Loadout, Inventory, then the rest. */
+@media (max-width: 700px) {
+  .sub .selfSub + .btn[href="/features"] { order: 0; }
+  .sub .selfSub .btn { order: -2; }
+  .sub .btn[href="/inventory"] { order: -1; }
+  .slot > .btn.active, .dock .btn.active { background: none; box-shadow: none; filter: none; }
 }

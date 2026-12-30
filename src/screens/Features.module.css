@@ -88,7 +88,7 @@
   position: relative; background: linear-gradient(180deg, #1a1a1a, #131313);
   clip-path: polygon(calc(var(--cut) - 1px) 0, 100% 0, 100% calc(100% - var(--cut) + 1px), calc(100% - var(--cut) + 1px) 100%, 0 100%, 0 calc(var(--cut) - 1px));
   display: flex; align-items: center; gap: 8px; padding: 0 11px;
-  font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.24em; color: var(--muted);
+  font-family: var(--font-mono); font-size: max(9px, var(--fs-floor, 0px)); letter-spacing: 0.24em; color: var(--muted);
   text-transform: uppercase; white-space: nowrap;
   transition: color 150ms ease, box-shadow 150ms ease;
 }
@@ -288,7 +288,7 @@
 .fxRow { display: grid; grid-template-columns: 16px 1fr auto; gap: 10px; align-items: baseline; padding: 5px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.045); }
 .fxRow:last-child { border-bottom: 0; }
 .fxOp { font-family: var(--font-mono); font-size: 11px; color: var(--cyan); opacity: 0.85; text-align: center; line-height: 1; }
-.fxTxt { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.1em; color: var(--muted); text-transform: uppercase; }
+.fxTxt { font-family: var(--font-mono); font-size: max(10.5px, var(--fs-floor, 0px)); letter-spacing: 0.1em; color: var(--muted); text-transform: uppercase; }
 .fxTxt p { margin: 0; }
 .fxTag { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: var(--fs-label); letter-spacing: var(--ls-label); color: var(--beige-mid); text-transform: uppercase; }
 /* The damage type, in the damage colour. `--dt` is set inline from lib/palette.ts,
@@ -536,7 +536,7 @@
 .imFx { display: flex; flex-direction: column; gap: 5px; }
 .imRow {
   display: grid; grid-template-columns: 16px 1fr auto; gap: 10px; align-items: center;
-  font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.1em; color: var(--muted); text-transform: uppercase;
+  font-family: var(--font-mono); font-size: max(10.5px, var(--fs-floor, 0px)); letter-spacing: 0.1em; color: var(--muted); text-transform: uppercase;
   background: rgba(0, 0, 0, 0.28); border-left: 2px solid var(--cyan); padding: 7px 10px;
 }
 .imRowTxt p { margin: 0; }

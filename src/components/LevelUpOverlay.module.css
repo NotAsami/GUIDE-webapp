@@ -539,7 +539,7 @@
   clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
   font-family: var(--font-mono); font-size: var(--fs-label); letter-spacing: 0.03em; color: var(--text);
 }
-.sumline > i { color: var(--acc); font-size: 10px; }
+.sumline > i { color: var(--acc); font-size: max(10px, var(--fs-floor, 0px)); }
 .sumline .k { color: var(--beige-mid); text-transform: uppercase; font-size: var(--fs-label); letter-spacing: var(--ls-label); }
 .sumline .v { color: var(--accHot); font-weight: 500; }
 .sumline.add .v { color: var(--good); }

@@ -452,7 +452,7 @@ a.chip:hover { color: var(--cyan-hot); border-color: var(--cyan-hot); }
   display: flex; align-items: baseline; gap: 12px;
   font-family: var(--font-prose); font-size: 15px; line-height: 1.5; color: var(--muted);
 }
-.evMark { flex: 0 0 auto; color: var(--cyan); font-size: 9px; }
+.evMark { flex: 0 0 auto; color: var(--cyan); font-size: max(9px, var(--fs-floor, 0px)); }
 
 .logRow {
   display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 0 13px;

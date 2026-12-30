@@ -84,12 +84,12 @@
   letter-spacing: 0.02em;
 }
 .note { color: var(--muted); }
-.note i { color: var(--beige-dim); margin-top: 2px; font-size: 9px; }
+.note i { color: var(--beige-dim); margin-top: 2px; font-size: max(9px, var(--fs-floor, 0px)); }
 
 /* A manual rider is displayed but not counted — the marker has to be visible
    enough that its number is never mistaken for part of the total. */
 .rPend { color: var(--cyan-hot); }
 
 .problem { color: var(--danger-hot); }
-.problem i { margin-top: 2px; font-size: 9px; }
+.problem i { margin-top: 2px; font-size: max(9px, var(--fs-floor, 0px)); }
 .problem b { color: var(--text); font-weight: 400; }

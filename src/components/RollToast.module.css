@@ -145,8 +145,8 @@
 .cta:hover { background: color-mix(in srgb, var(--gold) 20%, transparent); border-color: var(--gold); color: var(--gold); }
 .cta:active { transform: translateY(1px); }
 .cta:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
-.cta i { font-size: 10px; }
+.cta i { font-size: max(10px, var(--fs-floor, 0px)); }
 .ctaN { font-family: var(--font-display); font-size: 14px; line-height: 1; letter-spacing: 0; }
 .ctaGo { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; color: var(--beige); }
 .cta:hover .ctaGo { color: var(--beige); }
-.ctaGo i { font-size: 9px; }
+.ctaGo i { font-size: max(9px, var(--fs-floor, 0px)); }

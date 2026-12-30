@@ -246,7 +246,7 @@
 .clipMain, .clipSide { position: absolute; z-index: -1; box-sizing: border-box; transform: rotate(7deg); }
 .clipMain { right: -14px; top: 28px; width: 84px; height: 104px; padding: 10px 8px; }
 .clipSide { right: -12px; top: 18px; width: 74px; height: 90px; padding: 8px 7px; }
-.clipTitle { font-family: var(--font-display); font-size: 8.5px; font-weight: 700; color: #4a3a14; line-height: 1.25; padding-left: 40%; }
+.clipTitle { font-family: var(--font-display); font-size: max(8.5px, var(--fs-floor, 0px)); font-weight: 700; color: #4a3a14; line-height: 1.25; padding-left: 40%; }
 
 /* ---- AR tags: upright, off the sheet's corner, a hairline back to it ---- */
 .slot { position: relative; align-self: start; }
@@ -281,7 +281,7 @@
 .loose { display: flex; gap: 12px; padding: 6px 4px 0; }
 .loose > .lift { flex: 0 0 72px; }
 .scrap { height: 88px; padding: 10px 8px; box-sizing: border-box; }
-.scrapTitle { font-family: var(--font-display); font-size: 9px; font-weight: 700; color: #4a3a14; line-height: 1.25; }
+.scrapTitle { font-family: var(--font-display); font-size: max(9px, var(--fs-floor, 0px)); font-weight: 700; color: #4a3a14; line-height: 1.25; }
 .archiveBtn { position: relative; right: auto; bottom: auto; align-self: flex-start; margin: auto 0 0 22px; cursor: pointer; }
 .newCount { margin-left: 6px; padding: 0 5px; color: var(--bg); background: var(--cyan-hot); letter-spacing: 0.1em; font-family: var(--font-mono); font-size: var(--fs-label); text-transform: uppercase; }
 

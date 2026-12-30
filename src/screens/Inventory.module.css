@@ -437,7 +437,7 @@ span.glyph,
 .coinBadge :global(.ci) {
   width: 15px; height: 15px; border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
-  font-family: var(--font-display); font-weight: 700; font-size: 7.5px;
+  font-family: var(--font-display); font-weight: 700; font-size: max(7.5px, var(--fs-floor, 0px));
   line-height: 1;
 }
 .coinBadge :global(.cval) {
@@ -562,7 +562,7 @@ span.glyph,
 .searchWrap { position: relative; flex: 0 1 140px; min-width: 64px; }
 .searchWrap i {
   position: absolute; left: 8px; top: 50%; transform: translateY(-50%);
-  color: var(--beige-dim); font-size: 9px; pointer-events: none;
+  color: var(--beige-dim); font-size: max(9px, var(--fs-floor, 0px)); pointer-events: none;
 }
 .searchIn {
   width: 100%; height: 24px; background: rgba(0, 0, 0, 0.45);
@@ -724,14 +724,28 @@ span.glyph,
 .wEmpty { font-family: var(--font-mono); font-size: var(--fs-label); color: var(--muted); padding: 6px 0; }
 
 /* ---- Phones ---- */
+.accHead { display: none; }
+
 @media (max-width: 700px) {
   .inv { display: block; padding: 0 10px; }
   .col { min-height: 0; }
-  .left { height: 520px; margin-bottom: 20px; }
-  .right { margin-bottom: 12px; }
+  /* the grid fills the screen above the folded Load / Coin bar */
+  .left { height: calc(100dvh / var(--ui-scale, 1) - var(--screen-top) - var(--screen-bottom) - 66px); min-height: 460px; margin-bottom: 8px; }
+  .right { margin-bottom: 8px; }
+  .right:not(.open) > :not(.accHead) { display: none; }
+  .accHead {
+    display: flex; flex: 0 0 auto; align-items: center; gap: 9px; width: 100%; min-height: 52px; padding: 0 12px;
+    background: #111; border: 1px solid color-mix(in srgb, var(--beige) 55%, transparent); color: var(--beige);
+    font-family: var(--font-mono); white-space: nowrap;
+  }
+  .right.open .accHead { border-color: var(--cyan); margin-bottom: 8px; }
+  .miniBar { position: relative; flex: 1; min-width: 24px; height: 5px; border: 1px solid color-mix(in srgb, var(--beige) 70%, transparent); }
+  .miniBar i { position: absolute; inset: 0 auto 0 0; background: var(--cyan); }
+  .accRead { font-size: var(--fs-label); color: var(--cyan-hot); }
+  .right > .colHeader:first-of-type { display: none; }
   .cargoPad { padding: 12px 8px; }
   .seg { gap: 4px; }
-  .sgInner { gap: 4px; letter-spacing: 0.02em; font-size: 9.5px; }
+  .sgInner { gap: 4px; letter-spacing: 0.02em; font-size: max(9.5px, var(--fs-floor, 0px)); }
   .sgInner > i { display: none; }
   .gridWrap { align-items: stretch; }
   .opGrid { width: 100%; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(0, 1fr)); min-height: 0; }
@@ -739,4 +753,12 @@ span.glyph,
   .reachRead:not(.free) { display: none; }
   .crow { grid-template-columns: 30px minmax(0, 1fr) 34px 56px; gap: 8px; padding-right: 8px; }
   .crow .rc { display: none; }
+}
+
+/* the container switcher scrolls sideways instead of clipping its names */
+@media (max-width: 700px) {
+  .seg { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+  .seg > .segBtn { flex: 1 0 auto; min-width: 96px; }
+  .sgInner { position: relative; inset: auto; margin: 1.5px; height: calc(100% - 3px); padding: 0 10px; }
+  .coinBadge :global(.ci) { font-size: 8px; }
 }

@@ -1,6 +1,7 @@
 import type { SaveResult } from '../lib/saveResult'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
+import { useState } from 'react'
 import { useDmStatus } from '../lib/dm'
 import type { CharacterRow, CharacterSection, ShardTree } from '../lib/database.types'
 import { burden, burdenTier } from '../lib/burden'
@@ -26,6 +27,7 @@ export function Topbar({ character, updateSections, shardTrees = {} }: Props) {
   const { isDm } = useDmStatus()
   const { isFullscreen, toggle: toggleFullscreen } = useFullscreen()
 
+  const [more, setMore] = useState(false) // phone only: what does not fit the one-row bar
   const level = character.identity?.level ?? 1
   const reputation = character.identity?.reputation ?? 0
   const gold = character.sheet?.coins?.gold ?? 0
@@ -116,7 +118,33 @@ export function Topbar({ character, updateSections, shardTrees = {} }: Props) {
         <button type="button" className={styles.signOut} onClick={() => signOut()} title="Sign out" aria-label="Sign out">
           <i className="fa-solid fa-right-from-bracket" aria-hidden="true" />
         </button>
+        <button
+          type="button" className={styles.moreBtn} onClick={() => setMore(m => !m)}
+          aria-expanded={more} aria-label="More" data-tour="progress"
+        >
+          <i className="fa-solid fa-ellipsis-vertical" aria-hidden="true" />
+        </button>
       </div>
+
+      {more && (
+        <>
+          <button type="button" className={styles.moreScrim} aria-label="Close menu" onClick={() => setMore(false)} />
+          <div className={styles.moreMenu} onKeyDown={e => { if (e.key === 'Escape') setMore(false) }}>
+            <dl>
+              <dt>Level</dt><dd>{level}</dd>
+              <dt>Reputation</dt><dd>{reputation}</dd>
+              <dt>Burden</dt><dd className={overBurdened || tier === 'heavy' ? 'low' : tier === 'encumbered' ? 'warn' : ''}>{burdenCurrent} / {burdenMax}</dd>
+            </dl>
+            <button type="button" onClick={toggleFullscreen}>
+              <i className={`fa-solid ${isFullscreen ? 'fa-compress' : 'fa-expand'}`} aria-hidden="true" /> {isFullscreen ? 'Exit fullscreen' : 'Fullscreen'}
+            </button>
+            {isDm && <Link to="/dm"><i className="fa-solid fa-terminal" aria-hidden="true" /> DM console</Link>}
+            <button type="button" onClick={() => signOut()}>
+              <i className="fa-solid fa-right-from-bracket" aria-hidden="true" /> Sign out
+            </button>
+          </div>
+        </>
+      )}
     </header>
   )
 }

@@ -137,7 +137,7 @@
 
 .telemetry {
   font-family: var(--font-mono);
-  font-size: 8.5px;
+  font-size: max(8.5px, var(--fs-floor, 0px));
   letter-spacing: 0.22em;
   color: var(--cyan);
   text-transform: uppercase;
@@ -275,7 +275,7 @@
   .inner { padding: 10px 8px; }
   .telemetry, .cue, .tooltip { display: none; }
   .emblem { width: 56px; height: 56px; }
-  .title { font-size: 9.5px; letter-spacing: 0.04em; justify-content: center; text-align: center; }
+  .title { font-size: max(9.5px, var(--fs-floor, 0px)); letter-spacing: 0.04em; justify-content: center; text-align: center; }
   .pct { font-size: 26px; }
   .pctSign { font-size: 16px; }
   .pctLabel { letter-spacing: 0.04em; }
