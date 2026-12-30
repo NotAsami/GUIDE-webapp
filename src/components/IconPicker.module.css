@@ -78,7 +78,7 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(38px, 1fr));
   gap: 5px;
-  max-height: 34vh;
+  max-height: calc(34vh / var(--ui-scale, 1));
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: var(--cyan-dim) rgba(0, 0, 0, 0.5);

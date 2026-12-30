@@ -10,6 +10,7 @@ import { ShardTreeModal } from './ShardTree'
 import { HeadModel, type SlotAnchors } from './HeadModel'
 import styles from './Shard.module.css'
 import { Icon } from '../components/Icon'
+import { localRect } from '../lib/uiScale'
 
 interface RouteContext {
   character: CharacterRow
@@ -44,7 +45,7 @@ export function Shard() {
   const draw = useCallback(() => {
     const main = mainRef.current, svg = svgRef.current
     if (!main || !svg) return
-    const mr = main.getBoundingClientRect()
+    const mr = localRect(main)
     svg.setAttribute('viewBox', `0 0 ${mr.width} ${mr.height}`)
     svg.setAttribute('width', String(mr.width))
     svg.setAttribute('height', String(mr.height))
@@ -52,7 +53,7 @@ export function Shard() {
       const slotEl = slotRefs.current[key], cardEl = cardRefs.current[key]
       const path = svg.querySelector<SVGPathElement>(`[data-path="${key}"]`)
       if (!slotEl || !cardEl || !path) continue
-      const sr = slotEl.getBoundingClientRect(), cr = cardEl.getBoundingClientRect()
+      const sr = localRect(slotEl), cr = localRect(cardEl)
       const x1 = sr.right - mr.left, y1 = sr.top + sr.height / 2 - mr.top
       const x2 = cr.left - mr.left, y2 = cr.top + cr.height / 2 - mr.top
       const dx = x2 - x1, dy = y2 - y1

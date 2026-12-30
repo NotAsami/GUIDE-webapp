@@ -1,4 +1,5 @@
 {
+  "attribution": false,
   "enabledPlugins": {
     "ponytail@ponytail": true,
     "vercel@claude-plugins-official": false,

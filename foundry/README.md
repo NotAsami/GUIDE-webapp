@@ -92,6 +92,9 @@ One difference from pressing Attack in the app: no priming sheet. The button
 offers armable modifiers first when there are any, and a macro has nobody
 looking at that screen, so it rolls with whatever is already armed.
 
+**3D dice.** With a dice module such as Dice So Nice enabled, a posted roll throws
+the faces the codex already rolled; Foundry never rolls them again.
+
 ## Initiative
 
 For the party, Foundry never rolls initiative itself. Every way of asking for

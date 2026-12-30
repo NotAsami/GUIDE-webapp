@@ -14,7 +14,7 @@
 }
 .confirm {
   position: relative;
-  width: 420px; max-width: 100%; max-height: 80vh; overflow: auto;
+  width: 420px; max-width: 100%; max-height: calc(80vh / var(--ui-scale, 1)); overflow: auto;
   background:
     radial-gradient(120% 80% at 50% 0%, color-mix(in srgb, var(--cyan) 8%, transparent), transparent 60%),
     rgba(10, 10, 10, 0.98);

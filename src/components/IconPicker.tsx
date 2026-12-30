@@ -31,6 +31,7 @@ import { createPortal } from 'react-dom'
 import { ICONS, GI_PREFIX, gameIconAuthor, iconLabel, iconMatches } from '../lib/icons'
 import { Icon } from './Icon'
 import styles from './IconPicker.module.css'
+import { localRect, viewport } from '../lib/uiScale'
 
 const cx = (...c: (string | false | undefined)[]) => c.filter(Boolean).join(' ')
 
@@ -99,10 +100,10 @@ export function IconPicker({ value, onPick, autoFocus, auto }: {
   useLayoutEffect(() => {
     if (!q.trim()) { setBox(null); return }
     const place = () => {
-      const f = fieldRef.current?.getBoundingClientRect()
-      if (!f) return
-      const h = popRef.current?.getBoundingClientRect().height ?? 240
-      const below = window.innerHeight - f.bottom
+      if (!fieldRef.current) return
+      const f = localRect(fieldRef.current)
+      const h = popRef.current?.offsetHeight ?? 240
+      const below = viewport().h - f.bottom
       setBox({ left: f.left, top: f.bottom, width: f.width, flip: below < h + 12 && f.top > below })
     }
     place()
@@ -149,7 +150,7 @@ export function IconPicker({ value, onPick, autoFocus, auto }: {
               ? {
                   left: box.left,
                   width: box.width,
-                  ...(box.flip ? { bottom: window.innerHeight - box.top + 1 } : { top: box.top - 1 }),
+                  ...(box.flip ? { bottom: viewport().h - box.top + 1 } : { top: box.top - 1 }),
                 }
               : { opacity: 0, pointerEvents: 'none' }}
           >

@@ -20,7 +20,7 @@ import { buildCheck, type RollEntry } from './rolls.tsx'
 import { armsSpent, armsSpentBy } from './graphState.ts'
 import { pendingOf } from './rollView.ts'
 import { sendFoundry } from './foundry.ts'
-import { cssVar, rollChatHtml } from './foundryChat.ts'
+import { cssVar, rollCard } from './foundryChat.ts'
 import { fireTrigger } from './triggers.ts'
 
 export async function initiativeRoll(o: {
@@ -59,7 +59,7 @@ export async function initiativeRoll(o: {
   }
   void sendFoundry({
     kind: 'initiative', character, req: o.req,
-    roll: logged.id, title: logged.title, html: rollChatHtml(logged, cssVar, o.graph.scope),
+    roll: logged.id, title: logged.title, ...rollCard(logged, cssVar, o.graph.scope),
     total: built.check.total,
   }).then(ok => { if (ok) o.updateRoll(logged.id, { posted: true }) })
   return logged

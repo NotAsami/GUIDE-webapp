@@ -33,7 +33,7 @@ import { Link } from 'react-router-dom'
 import { useRollLog, type RollEntry } from '../lib/rolls'
 import { sendFoundry } from '../lib/foundry'
 import { damageAmounts } from '../lib/foundryDamage'
-import { cssVar, rollChatHtml } from '../lib/foundryChat'
+import { cssVar, rollCard } from '../lib/foundryChat'
 import { chimeEnabled, setChimeEnabled } from '../lib/chime'
 import { ScopeContext } from '../lib/markdown'
 import { rolledDiceTerms } from '../lib/engine'
@@ -659,7 +659,7 @@ function Entry({
                     title: entry.title,
                     /* Only when it is not already in the log. A hotbar swing
                        posts itself; a second card reads as a second swing. */
-                    ...(entry.posted ? {} : { html: rollChatHtml(entry, cssVar, scope) }),
+                    ...(entry.posted ? {} : rollCard(entry, cssVar, scope)),
                     token: entry.target!.token,
                     damage: damageAmounts(totals.byType),
                   })
@@ -712,7 +712,7 @@ function Entry({
                   setPosted('sending')
                   const card = {
                     character: characterId, roll: entry.id,
-                    title: entry.title, html: rollChatHtml(entry, cssVar, scope),
+                    title: entry.title, ...rollCard(entry, cssVar, scope),
                   }
                   /* AN INITIATIVE ROLL ALSO SETS THE TRACKER. This is where one
                      held back by an open rider finally lands, so it has to carry

@@ -6,7 +6,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import type { Rider } from './engine/index.ts'
 import type { RollEntry } from './rolls.tsx'
-import { rollChatHtml } from './foundryChat.ts'
+import { rollChatHtml, rollDice } from './foundryChat.ts'
 import { damageAmounts } from './foundryDamage.ts'
 
 const rider = (over: Partial<Rider>): Rider => ({
@@ -253,3 +253,21 @@ test('the damage split travels as dnd5e wants it', () => {
   assert.deepEqual(damageAmounts({}), [])
 })
 
+
+test('the dice sent to Foundry are the ones rolled, each once', () => {
+  const smite = rider({ label: 'Smite', source: 'Paladin', dmgType: 'radiant', dice: ['1d8'], rolledDice: faces(8, 7) })
+  const dice = rollDice(entry({
+    attack: { ...ATTACK, rolls: faces(20, 14, 3), mode: 'adv' },
+    damage: DAMAGE,
+    extraDamage: [{ diceExpr: '1d8', dice: faces(8, 7), bonus: 0, total: 7, type: 'radiant', crit: false, breakdown: '' }],
+    riderGroups: [{ label: 'Damage', riders: [
+      smite,
+      rider({ source: 'Bless', dice: ['-1d4'], rolledDice: faces(4, -2) }),
+      rider({ source: 'Sneak', when: 'manual', on: false, rolledDice: faces(6, 6) }),
+    ] }],
+  }))
+  assert.deepEqual(dice, [
+    { faces: 20, v: 14 }, { faces: 20, v: 3, dropped: true },
+    { faces: 8, v: 5 }, { faces: 8, v: 7 }, { faces: 4, v: 2 },
+  ])
+})

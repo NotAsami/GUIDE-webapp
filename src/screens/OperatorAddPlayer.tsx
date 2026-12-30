@@ -38,11 +38,14 @@ export function OperatorAddPlayer({ empty, onAdd, onAdded }: {
   }
 
   if (!open) {
+    // .btn is flex: 1, so it needs a row: straight in the roster's column it is 0px tall.
     return (
-      <button type="button" className={cx(styles.btn, styles.ghost, styles.sm)} onClick={() => setOpen(true)}>
-        <span className={styles.bf} />
-        <span className={styles.bi}><i className="fa-solid fa-user-plus" aria-hidden="true" />Add player</span>
-      </button>
+      <div className={styles.btnRow}>
+        <button type="button" className={cx(styles.btn, styles.ghost, styles.sm)} onClick={() => setOpen(true)}>
+          <span className={styles.bf} />
+          <span className={styles.bi}><i className="fa-solid fa-user-plus" aria-hidden="true" />Add player</span>
+        </button>
+      </div>
     )
   }
 

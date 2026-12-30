@@ -2,8 +2,8 @@
 .tour {
   position: fixed;
   inset: 0;
-  width: 100vw;
-  height: 100dvh;
+  width: calc(100vw / var(--ui-scale, 1));
+  height: calc(100dvh / var(--ui-scale, 1));
   max-width: none;
   max-height: none;
   margin: 0;
@@ -24,7 +24,7 @@
   transition: transform var(--dur-slide) var(--ease-out), width var(--dur-slide) var(--ease-out), height var(--dur-slide) var(--ease-out);
 }
 
-.place { position: absolute; width: min(360px, calc(100vw - 36px)); }
+.place { position: absolute; width: min(360px, calc(calc(100vw / var(--ui-scale, 1)) - 36px)); }
 
 /* Two-layer chamfer (docs/Chamfered_clip-path_corners_fix.md): the fill is the
    edge, ::before is the interior 1.5px in. */
