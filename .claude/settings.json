@@ -1,0 +1,15 @@
+{
+  "enabledPlugins": {
+    "ponytail@ponytail": true,
+    "vercel@claude-plugins-official": true,
+    "claude-md-management@claude-plugins-official": true,
+    "code-simplifier@claude-plugins-official": true,
+    "claude-code-setup@claude-plugins-official": true,
+    "emil@emilkowalski": true,
+    "supabase@anthropic-plugin-directory": true
+  },
+  "extraKnownMarketplaces": {
+    "ponytail": { "source": { "source": "github", "repo": "DietrichGebert/ponytail" } },
+    "emilkowalski": { "source": { "source": "github", "repo": "emilkowalski/skills" } }
+  }
+}
