@@ -221,6 +221,8 @@
 }
 .submit:hover:not(:disabled) { background-color: color-mix(in srgb, var(--cyan) 20%, transparent); }
 .submit:disabled { color: var(--cyan-dim); cursor: not-allowed; }
+/* clip-path slices the native focus ring into slivers: light the frame instead. */
+.submit:focus-visible { outline: none; --bc: var(--cyan-hot); color: var(--text); background-color: color-mix(in srgb, var(--cyan) 20%, transparent); }
 
 /* Busy: the button owns the wait, the address stays readable. */
 .dots {
