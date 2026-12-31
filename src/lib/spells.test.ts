@@ -6,7 +6,7 @@ import {
   cantripTier, damageAt, isCaster, isPrepared, maxCastLevel,
   pactSlotCount, pactSlotLevel, pactSlotsAvail, preparedUsed, preparesSpells, rollSpellDamage,
   shortDuration, shortTime, addsSpellMod,
-  rayCount, extraSpell,
+  rayCount, extraSpell, spellEffect, effectsAfterCast,
 } from './spells.ts'
 import { scalingFromText } from './spells.ts'
 import type { Rider } from './engine/index.ts'
@@ -333,5 +333,15 @@ test('rays grow instead of the dice, and a second damage type scales on its own'
   const storm = { level: 4, hasDamage: true, dice: '2d10', scaling: '1d10', extraDmg: { dice: '4d6', dmgType: 'cold' } } as Spell
   assert.equal(damageAt(storm, 5, 9)!.expr, '3d10')
   assert.equal(damageAt(extraSpell(storm)!, 5, 9)!.expr, '4d6')
+})
+
+test('a new concentration spell ends the last spell effect and leaves the rest', () => {
+  const haste = { id: 'haste', name: 'Haste', level: 3, concentration: true, selfEffect: { effects: { ac: 2 } } } as Spell
+  const aid = { id: 'aid', name: 'Aid', level: 2, selfEffect: { effects: { maxHp: 5 } } } as Spell
+  assert.equal(spellEffect(aid, 4)!.effects.maxHp, 15)
+  const potion = { id: 'p', name: 'Potion', effects: {}, concentration: true }
+  const now = effectsAfterCast([potion, spellEffect(aid, 2)!], haste, spellEffect(haste, 3))
+  const next = effectsAfterCast(now, { id: 'hold', concentration: true } as Spell, null)
+  assert.deepEqual(next.map(e => e.name), ['Potion', 'Aid'])
 })
 

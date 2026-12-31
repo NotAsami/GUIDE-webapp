@@ -1243,6 +1243,8 @@ export type ActiveEffect = {
    *  the player can see WHY it is fragile, and so a second one is visibly a
    *  problem. */
   concentration?: boolean
+  /** Set on an effect a spell cast, so the next concentration spell can end it. */
+  spellId?: string
 }
 
 /** Weapon-specific fields layered onto an item. */
@@ -1747,6 +1749,9 @@ export type Spell = {
   scaling?: string   // added per upcast level (levelled) or per tier (cantrip)
   /** A second damage type rolled with the first (Flame Strike). */
   extraDmg?: { dice: string; dmgType: string; scaling?: string }
+  /** What casting it puts on the sheet, until it ends. `maxHp` is per slot level
+   *  from the spell's own (Aid). */
+  selfEffect?: { effects: ItemEffects; turns?: number }
   /** Separate attack-and-damage rolls per cast; 'tier' = one more at 5/11/17 (Eldritch Blast). */
   rays?: number | 'tier'
   raysPerLevel?: number
