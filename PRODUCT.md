@@ -23,7 +23,7 @@ The codex is diegetic: the interface is G.U.I.D.E., a system inside the campaign
 
 ## Capabilities and Constraints
 - Vite + React SPA, Supabase backend, rules engine in Rust compiled to WebAssembly.
-- Desktop-first; a mobile port is planned later.
+- Desktop-first, with a separate layout for phones (700px wide and below).
 - SRD 5.2 content (CC-BY-4.0) and game-icons.net icons (CC-BY-3.0) require attribution (docs/CREDITS.md).
 - Shards are a campaign-specific mechanic; other tables may not use them.
 
@@ -44,4 +44,4 @@ The codex is diegetic: the interface is G.U.I.D.E., a system inside the campaign
 4. Players own the decisions that are theirs; the DM grants, the player chooses.
 
 ## Accessibility & Inclusion
-Keyboard reachable, `prefers-reduced-motion` honoured everywhere, desktop-first. No further requirement established.
+Keyboard reachable, `prefers-reduced-motion` honoured everywhere, desktop-first with a phone layout. No further requirement established.

@@ -5,7 +5,7 @@
  *  cantrips scale by CHARACTER level, not by a chosen cast level (CLAUDE.md
  *  canon; the mockup's upcast stepper is dropped for cantrips). */
 
-import type { CharacterSpellbook, Spell, SpellSlot } from './database.types.ts'
+import type { ActiveEffect, CharacterSpellbook, Spell, SpellSlot } from './database.types.ts'
 import { parseDice, rolledDice, type RolledDie, type Rider } from './engine/index.ts'
 // One-way: the engine reaches effects/equip/shards, none of which import this.
 // TYPE-ONLY, deliberately. effects.ts imports this module (isPrepared decides
@@ -183,6 +183,27 @@ export function rayCount(sp: Spell, castLevel: number, charLevel: number): numbe
 export function extraSpell(sp: Spell): Spell | null {
   const x = sp.extraDmg
   return x ? { ...sp, hasDamage: true, dice: x.dice, scaling: x.scaling ?? '', dmgType: x.dmgType } : null
+}
+
+/** The effect a cast leaves on the sheet, or null. Aid's HP grows with the slot. */
+export function spellEffect(sp: Spell, castLevel: number): ActiveEffect | null {
+  const x = sp.selfEffect
+  if (!x) return null
+  const maxHp = x.effects.maxHp && x.effects.maxHp * (1 + Math.max(0, castLevel - sp.level))
+  return {
+    id: crypto.randomUUID(), name: sp.name, spellId: sp.id, source: sp.name,
+    effects: { ...x.effects, ...(maxHp ? { maxHp } : {}) },
+    note: sp.duration, at: Date.now(),
+    ...(x.turns ? { turns: x.turns } : {}),
+    ...(sp.concentration ? { concentration: true } : {}),
+  }
+}
+
+/** The effects after a cast: a new concentration spell ends the last one's effect,
+ *  and a recast replaces its own. Other effects (potions, DM conditions) stay. */
+export function effectsAfterCast(current: ActiveEffect[], sp: Spell, added: ActiveEffect | null): ActiveEffect[] {
+  const kept = current.filter(e => !(e.spellId && (e.spellId === sp.id || (sp.concentration && e.concentration))))
+  return added ? [...kept, added] : kept
 }
 
 export type SpellRoll = {

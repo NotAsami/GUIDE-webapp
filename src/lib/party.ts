@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from './supabase'
 import { useAuth } from './auth'
-import type { ArmedMod, Json, PartyRosterRow } from './database.types'
+import type { ActiveEffect, ArmedMod, Json, PartyRosterRow } from './database.types'
 
 /** Other bound characters (never your own row) — the projection and nothing
  *  else. The shape is `PartyRosterRow` (database.types.ts), which is where the
@@ -56,6 +56,7 @@ export function usePartyRoster(): PartyRosterState {
 }
 
 export type PartyEffectInput = { name: string; icon?: string; kind?: 'buff' | 'cond' | 'debuff'; note?: string }
+  & Partial<Pick<ActiveEffect, 'effects' | 'spellId' | 'turns' | 'concentration'>>
 export type PartyCastResult =
   | { ok: true; target_name: string; hp_current: number | null; hp_max: number | null }
   | { ok: false; reason: string }
@@ -70,7 +71,7 @@ export async function castPartyEffect(
   effect: PartyEffectInput | null,
 ): Promise<PartyCastResult> {
   const { data, error } = await supabase.rpc('cast_party_effect', {
-    p_target: targetId, p_heal: heal, p_effect: effect,
+    p_target: targetId, p_heal: heal, p_effect: effect as unknown as Json,
   })
   if (error) return { ok: false, reason: error.message }
   return data as PartyCastResult

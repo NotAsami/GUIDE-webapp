@@ -4174,6 +4174,7 @@ function SpellForm({ spell, onSubmit, onDelete }: {
       ...(tags.length ? { tags } : {}),
       // shortcut: no form fields for these yet, so an edit keeps what is there.
       ...(d?.extraDmg ? { extraDmg: d.extraDmg } : {}),
+      ...(d?.selfEffect ? { selfEffect: d.selfEffect } : {}),
       ...(d?.rays ? { rays: d.rays, raysPerLevel: d.raysPerLevel } : {}),
       ...(!hasDamage && d?.canUpcast !== undefined ? { canUpcast: d.canUpcast } : {}),
       ...(hasDamage ? {
