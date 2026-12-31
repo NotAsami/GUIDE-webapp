@@ -19,7 +19,7 @@
 import type { CharacterRow, EquippedGear, EquippedItem, Feature, InventoryItem, ShardTree, Spell } from './database.types.ts'
 import { buildContext, gid, normalizeTag, type GidKind, type GraphContext } from './engine/index.ts'
 import { evalExpr, interpolate } from './engine/index.ts'
-import { ITEM_SLOTS } from './equip.ts'
+import { WORN_KEYS } from './equip.ts'
 
 /** What a renamed copy carries beside its new `name`. */
 export type RenameMark = {
@@ -80,7 +80,7 @@ export function applyRenames(row: CharacterRow, shardTrees: Record<string, Shard
   const features = row.sheet?.features?.map(f => mark(f, ['feature']) as Feature)
   const inventory = (row.inventory as unknown as InventoryItem[] | null)?.map(i => mark(i, ['item']) as InventoryItem)
   const gear = { ...((row.equipped ?? {}) as EquippedGear) }
-  for (const k of ITEM_SLOTS) if (gear[k]) gear[k] = mark(gear[k], ['item']) as EquippedItem
+  for (const k of WORN_KEYS) if (gear[k]) gear[k] = mark(gear[k], ['item']) as EquippedItem
   if (gear.weapons) gear.weapons = gear.weapons.map(w => mark(w, ['weapon', 'item'])!)
   if (gear.containers) {
     gear.containers = Object.fromEntries(Object.entries(gear.containers).map(([k, c]) => [k, mark(c, ['item'])])) as EquippedGear['containers']

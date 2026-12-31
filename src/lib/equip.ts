@@ -66,6 +66,9 @@ export const ITEM_SLOTS: readonly ItemSlot[] = [
   'gloves', 'neck', 'ring1', 'ring2',
 ] as const
 
+/** Everything worn: the gear grid plus the Shield in the off hand. */
+export const WORN_KEYS: readonly (ItemSlot | 'shield')[] = [...ITEM_SLOTS, 'shield']
+
 /* ---------- shape conversions ---------- */
 
 /** Drop only the PLACEMENT when an item moves into an equipped slot — which
@@ -129,6 +132,8 @@ export function equipGearPatch(
   item: InventoryItem, slot: ItemSlot, gear: EquippedGear, inventory: InventoryItem[],
   character: CharacterRow,
 ): Patch | null {
+  // A Shield is held, not worn, whatever slot its data names.
+  if (item.isShield) return equipShieldPatch(item, gear, inventory, character)
   const occupant = gear[slot] ?? null
   const nextGear = { ...gear, [slot]: toEquipped(item) }
   if (attunedCount(nextGear) > attunementCap(character)) return null
@@ -143,6 +148,31 @@ export function unequipGearPatch(
   const item = gear[slot]
   if (!item) return null
   return patch({ ...gear, [slot]: null }, [...inventory, toCarried(item, inventory, gear)])
+}
+
+/* ---------- shield ---------- */
+
+/** Take a Shield into the off hand; an off-hand weapon or another Shield goes
+ *  back to the bag. Null while a two-hander is held, or over the attunement cap. */
+export function equipShieldPatch(
+  item: InventoryItem, gear: EquippedGear, inventory: InventoryItem[], character: CharacterRow,
+): Patch | null {
+  if (offHandBlockedBy(gear)) return null
+  const weapons = getWeapons(gear)
+  const nextGear = {
+    ...gear, shield: toEquipped(item), weapons: weapons.filter(w => w.hand !== 'off'),
+  }
+  if (attunedCount(nextGear) > attunementCap(character)) return null
+  const nextInv = inventory.filter(i => i.id !== item.id)
+  for (const out of [gear.shield, ...weapons.filter(w => w.hand === 'off')]) {
+    if (out) nextInv.push(toCarried(out, nextInv, gear))
+  }
+  return patch(nextGear, nextInv)
+}
+
+export function unequipShieldPatch(gear: EquippedGear, inventory: InventoryItem[]): Patch | null {
+  if (!gear.shield) return null
+  return patch({ ...gear, shield: null }, [...inventory, toCarried(gear.shield, inventory, gear)])
 }
 
 /* ---------- weapons ---------- */
@@ -190,9 +220,11 @@ export function equipWeaponPatch(
   const takesBoth = hand === 'main' && isTwoHanded(item)
   const displaced = weapons.filter(w => w.hand === hand || (takesBoth && w.hand === 'off'))
   const kept = weapons.filter(w => !displaced.includes(w))
-  const nextGear = { ...gear, weapons: [...kept, weaponItem] }
+  const dropsShield = !!gear.shield && (hand === 'off' || takesBoth)
+  const nextGear = { ...gear, weapons: [...kept, weaponItem], ...(dropsShield ? { shield: null } : {}) }
   const nextInv = inventory.filter(i => i.id !== item.id)
   for (const w of displaced) nextInv.push(toCarried(w, nextInv, gear))
+  if (dropsShield) nextInv.push(toCarried(gear.shield!, nextInv, gear))
   return patch(nextGear, nextInv)
 }
 
@@ -255,7 +287,7 @@ export function consumesAttunement(item: EquippedItem | null | undefined): boole
 /** The `ATTUNED n / 3` readout. Counts worn gear only: weapons don't attune in
  *  this build, and a container grants storage rather than a magical bond. */
 export function attunedCount(gear: EquippedGear): number {
-  return ITEM_SLOTS.reduce((n, k) => n + (consumesAttunement(gear[k]) ? 1 : 0), 0)
+  return WORN_KEYS.reduce((n, k) => n + (consumesAttunement(gear[k]) ? 1 : 0), 0)
 }
 
 /** SRD default when a character row doesn't say otherwise. */
@@ -299,6 +331,7 @@ export function containerContents(
 export type EquipTarget =
   | { kind: 'gear'; slot: ItemSlot }
   | { kind: 'weapon'; hand: WeaponHand }
+  | { kind: 'shield' }
   | { kind: 'container'; containerKind: ContainerKind }
   | { kind: 'none'; reason: string }
 
@@ -327,9 +360,13 @@ export function resolveEquipTarget(item: InventoryItem, gear: EquippedGear): Equ
   if (isWeapon) {
     const weapons = getWeapons(gear)
     const hasMain = weapons.some(w => w.hand === 'main')
-    const hasOff = weapons.some(w => w.hand === 'off')
+    const hasOff = weapons.some(w => w.hand === 'off') || !!gear.shield
     const hand: WeaponHand = !hasMain ? 'main' : !hasOff ? 'off' : 'main'
     return { kind: 'weapon', hand }
+  }
+  if (item.isShield) {
+    const twoHander = offHandBlockedBy(gear)
+    return twoHander ? { kind: 'none', reason: `${twoHander.name} needs both hands` } : { kind: 'shield' }
   }
   if (item.container) return { kind: 'container', containerKind: item.container.kind }
   if (item.slot && isRingSlot(item.slot)) {
@@ -348,6 +385,7 @@ export function equipTargetPatch(
   switch (target.kind) {
     case 'gear':      return equipGearPatch(item, target.slot, gear, inventory, character)
     case 'weapon':    return equipWeaponPatch(item, target.hand, gear, inventory)
+    case 'shield':    return equipShieldPatch(item, gear, inventory, character)
     case 'container': return equipContainerPatch(item, gear, inventory)
     case 'none':      return null
   }

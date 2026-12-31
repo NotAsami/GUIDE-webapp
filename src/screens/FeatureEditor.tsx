@@ -1252,10 +1252,11 @@ function FeatureForm(p: FormProps) {
         <div>
           <span className={styles.fieldLab}>and that is</span>
           <select className={styles.in} value={d.rollTone ?? ''} disabled={!d.roll}
-            onChange={e => set({ rollTone: (e.target.value || undefined) as 'heal' | 'buff' | undefined })}>
+            onChange={e => set({ rollTone: (e.target.value || undefined) as 'heal' | 'buff' | 'temp' | undefined })}>
             <option value="">shown only</option>
             <option value="heal">healing — raises HP</option>
             <option value="buff">a buff</option>
+            <option value="temp">temporary HP</option>
           </select>
         </div>
       </div>

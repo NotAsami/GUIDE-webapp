@@ -13,8 +13,8 @@ import { Deco } from '../components/Deco'
 import { formatMod } from '../lib/dnd'
 import {
   attunedCount, attunementCap, consumesAttunement, containerContents,
-  equipContainerPatch, equipGearPatch, equipWeaponPatch, getContainers, isRingSlot, offHandBlockedBy,
-  stowedContainers, unequipContainerPatch, unequipGearPatch, unequipWeaponPatch,
+  equipContainerPatch, equipGearPatch, equipShieldPatch, equipWeaponPatch, getContainers, isRingSlot, offHandBlockedBy,
+  stowedContainers, unequipContainerPatch, unequipGearPatch, unequipShieldPatch, unequipWeaponPatch,
 } from '../lib/equip'
 import { CarrySidebar } from './EquipmentCarry'
 import { effectiveSheet } from '../lib/engine'
@@ -128,11 +128,23 @@ export function Equipment() {
    *  place. Atomic, like gear equip. */
   async function equipWeapon(item: InventoryItem, hand: WeaponHand) {
     setWeaponPicker(null)
+    if (item.isShield) {
+      const s = equipShieldPatch(item, gear, inventory, character)
+      if (s) await updateSections(s)
+      return
+    }
     // Null = the rules refuse it (a two-hander is held, or this IS one and the
     // off hand was asked for). The picker for that slot is already closed to
     // two-handers, so this is the belt to that braces.
     const p = equipWeaponPatch(item, hand, gear, inventory)
     if (!p) return
+    await updateSections(p)
+  }
+
+  async function unequipShield() {
+    const p = unequipShieldPatch(gear, inventory)
+    if (!p) return
+    setWeaponPicker(null)
     await updateSections(p)
   }
 
@@ -311,6 +323,15 @@ export function Equipment() {
                   <span><i className="fa-solid fa-lock" /> {label} locked</span>
                   <span className={styles.em}>{twoHander.name} needs both hands</span>
                 </div>
+              ) : hand === 'off' && gear.shield ? (
+                <button
+                  key={hand} className={styles.weaponSlotEmpty}
+                  onClick={() => setWeaponPicker(hand)}
+                  aria-label={`${label}: ${gear.shield.name}, click to change`}
+                >
+                  <span><Icon name={gear.shield.icon ?? 'fa-shield-halved'} /> {gear.shield.name}</span>
+                  <span className={styles.em}>Off hand · +{(gear.shield.baseAc ?? 0) + (gear.shield.effects?.ac ?? 0)} AC</span>
+                </button>
               ) : (
                 <button
                   key={hand} className={styles.weaponSlotEmpty}
@@ -422,7 +443,7 @@ export function Equipment() {
           slot={GEAR_SLOTS.find(s => s.key === openSlot)!}
           item={gear[openSlot] ?? null}
           candidates={inventory.filter(i => (
-            isRingSlot(openSlot) ? (i.slot && isRingSlot(i.slot)) : i.slot === openSlot
+            !i.isShield && (isRingSlot(openSlot) ? (i.slot && isRingSlot(i.slot)) : i.slot === openSlot)
           ))}
           attuned={attuned}
           attCap={attCap}
@@ -444,7 +465,9 @@ export function Equipment() {
       {weaponPicker !== null && (
         <WeaponPickerModal
           hand={weaponPicker}
-          candidates={inventory.filter(i => i.category === 'weapon')}
+          candidates={inventory.filter(i => i.category === 'weapon' || (weaponPicker === 'off' && i.isShield))}
+          shield={weaponPicker === 'off' ? gear.shield ?? null : null}
+          onUnequipShield={() => void unequipShield()}
           onEquip={item => void equipWeapon(item, weaponPicker)}
           onClose={() => setWeaponPicker(null)}
         />
@@ -1000,8 +1023,9 @@ function WeaponManageModal({ weapon, sheet, onUnequip, onClose }: {
 
 /** Equip-a-weapon picker for a specific hand: lists inventory weapons. Same
  *  one-tap flow as the gear selector. */
-function WeaponPickerModal({ hand, candidates, onEquip, onClose }: {
+function WeaponPickerModal({ hand, candidates, shield, onUnequipShield, onEquip, onClose }: {
   hand: WeaponHand; candidates: InventoryItem[]; onEquip: (item: InventoryItem) => void; onClose: () => void
+  shield: EquippedItem | null; onUnequipShield: () => void
 }) {
   return (
     <div className={styles.modalOverlay} onClick={onClose}>
@@ -1024,6 +1048,18 @@ function WeaponPickerModal({ hand, candidates, onEquip, onClose }: {
           </header>
 
           <div className={styles.modalBody}>
+            {shield && (
+              <div className={styles.selectorList}>
+                <div className={styles.pickRow} data-rarity={shield.rarity ?? 'common'}>
+                  <span className={styles.pkIcon}><Icon name={shield.icon ?? 'fa-shield-halved'} /></span>
+                  <span className={styles.pkBody}>
+                    <span className={styles.pkName}>{shield.name}</span>
+                    <span className={styles.pkMeta}>Held now</span>
+                  </span>
+                  <button className={styles.pkBtn} onClick={onUnequipShield}>Unequip</button>
+                </div>
+              </div>
+            )}
             {candidates.length === 0 ? (
               <div className={styles.selectorEmpty}>
                 No weapons in your inventory
@@ -1037,7 +1073,7 @@ function WeaponPickerModal({ hand, candidates, onEquip, onClose }: {
                     <span className={styles.pkBody}>
                       <span className={styles.pkName}>{it.name}</span>
                       <span className={styles.pkMeta}>
-                        {[rarityLabel(it.rarity ?? 'common'), it.damageDice ?? it.damage, it.type].filter(Boolean).join(' · ')}
+                        {[rarityLabel(it.rarity ?? 'common'), it.isShield ? 'Shield' : it.damageDice ?? it.damage, it.type].filter(Boolean).join(' · ')}
                       </span>
                     </span>
                     <button className={styles.pkBtn} onClick={() => onEquip(it)}>Equip</button>

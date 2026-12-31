@@ -6,6 +6,7 @@ import {
   cantripTier, damageAt, isCaster, isPrepared, maxCastLevel,
   pactSlotCount, pactSlotLevel, pactSlotsAvail, preparedUsed, preparesSpells, rollSpellDamage,
   shortDuration, shortTime, addsSpellMod,
+  rayCount, extraSpell,
 } from './spells.ts'
 import { scalingFromText } from './spells.ts'
 import type { Rider } from './engine/index.ts'
@@ -322,3 +323,15 @@ test('the spellcasting modifier is added only where the text says so', () => {
   assert.equal(addsSpellMod(spell({ dice: '2d8', desc: 'regain 2d8 Hit Points.' })), false)
   assert.equal(addsSpellMod(spell({ dice: '5d8', desc: '5d8 Force damage. Then 4d6 plus your spellcasting ability modifier.' })), false)
 })
+
+test('rays grow instead of the dice, and a second damage type scales on its own', () => {
+  const blast = { level: 0, hasDamage: true, dice: '1d10', scaling: '1d10', rays: 'tier' } as Spell
+  assert.equal(rayCount(blast, 0, 11), 3)
+  assert.equal(damageAt(blast, 0, 11)!.expr, '1d10')
+  const ray = { level: 2, hasDamage: true, dice: '2d6', rays: 3, raysPerLevel: 1 } as Spell
+  assert.equal(rayCount(ray, 4, 7), 5)
+  const storm = { level: 4, hasDamage: true, dice: '2d10', scaling: '1d10', extraDmg: { dice: '4d6', dmgType: 'cold' } } as Spell
+  assert.equal(damageAt(storm, 5, 9)!.expr, '3d10')
+  assert.equal(damageAt(extraSpell(storm)!, 5, 9)!.expr, '4d6')
+})
+

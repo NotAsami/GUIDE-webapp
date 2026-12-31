@@ -7,10 +7,10 @@
  * be written back to the DB: write-paths always spread from `character.sheet`.
  */
 
-import type { ActiveEffect, CharacterRow, EquippedItem, ItemEffects, ItemSlot } from './database.types.ts'
-import { ITEM_SLOTS } from './equip.ts'
+import type { ActiveEffect, CharacterRow, EquippedItem, ItemEffects } from './database.types.ts'
+import { WORN_KEYS } from './equip.ts'
 
-const GEAR_SLOT_KEYS: readonly ItemSlot[] = ITEM_SLOTS
+const GEAR_SLOT_KEYS = WORN_KEYS
 
 /** The worn gear whose effects apply passively (the eight single-item slots).
  *  Weapon effects are per-attack, and a container grants storage rather than
