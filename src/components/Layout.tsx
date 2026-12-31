@@ -8,6 +8,11 @@ import { Topbar } from './Topbar'
 import { Bottombar } from './Bottombar'
 import { RollToast } from './RollToast'
 import { SystemToasts } from './SystemToasts'
+import { NotificationPanel } from './NotificationPanel'
+import { useNotifications } from '../lib/notifications'
+import { describe } from '../lib/notificationView'
+import { viewport } from '../lib/uiScale'
+import type { SentVoiceMsg } from '../lib/voice'
 import { ShopTakeover } from './ShopTakeover'
 import { LootTakeover } from './LootTakeover'
 import { HandoutDock } from './Handout'
@@ -129,6 +134,33 @@ export function Layout() {
      interruption you have to dismiss before you can do anything else. The toast
      and the counted badge already say a roll landed and where to read it. */
   const [rollPanelOpen, setRollPanelOpen] = useState(false)
+
+  /* THE HISTORY of what the DM sent. On a very wide screen it is a column that
+     stays open (remembered per browser); elsewhere it is a drawer that closes
+     when it takes you somewhere. */
+  const notes = useNotifications(character?.id)
+  const wide = useWide()
+  const [history, setHistory] = useState<{ focusMid?: string } | null>(() => {
+    try { return localStorage.getItem(PINNED_KEY) === '1' && viewport().w >= WIDE ? {} : null } catch { return null }
+  })
+  const showHistory = (next: { focusMid?: string } | null) => {
+    setHistory(next)
+    if (!wide) return
+    try { localStorage.setItem(PINNED_KEY, next ? '1' : '0') } catch { /* private mode: just don't remember */ }
+  }
+  /* Pinned means BESIDE: the game gets narrower, nothing sits under the column. */
+  const pinned = wide && !!history
+  useEffect(() => {
+    document.documentElement.classList.toggle(styles.historyPinned, pinned)
+    return () => document.documentElement.classList.remove(styles.historyPinned)
+  }, [pinned])
+
+  const openFromNotice = (msg: SentVoiceMsg) => {
+    const { to } = describe(msg)
+    if (msg.mid) notes.markSent(msg.mid)
+    if (!wide) setHistory(null)
+    if (to) nav(to, msg.kind === 'handout' ? { state: { tab: 'handouts' } } : undefined)
+  }
 
   /* ADVANCING A TURN is one write and one roll-log entry.
      The entry is the point. A ticking effect comes back as an UNRESOLVED rider,
@@ -472,7 +504,8 @@ export function Layout() {
           <button type="button" onClick={dismissSaveError}>Dismiss</button>
         </div>}
         <a href="#main" className="skip-link">Skip to content</a>
-        <Topbar character={character} updateSections={updateSections} shardTrees={shardTrees} />
+        <Topbar character={character} updateSections={updateSections} shardTrees={shardTrees}
+          unread={notes.unread} onHistory={() => showHistory(history ? null : {})} />
         <main id="main" tabIndex={-1} className={styles.main}>
           {screenName && <h1 className="sr-only">{screenName}</h1>}
           <Outlet context={{
@@ -483,6 +516,7 @@ export function Layout() {
         <Bottombar
           shopOpen={!!shop} shopDismissed={shopDismissed} onReopenShop={() => setShopDismissed(false)}
           rollPanelOpen={rollPanelOpen} onToggleRollPanel={() => setRollPanelOpen(v => !v)}
+          unread={notes.unread} historyOpen={!!history} onToggleHistory={() => showHistory(history ? null : {})}
         />
         {/* Fixed-position, in the flanks beside the nav — inside the shell so it
             sits under the shop takeover and the roll panel, not over them. */}
@@ -492,7 +526,20 @@ export function Layout() {
       <RollToast onOpen={() => setRollPanelOpen(true)} />
       {/* Operator pushes (grants / effects / notices) arrive here via the
           G.U.I.D.E. voice channel — top-right, clear of RollToast. */}
-      <SystemToasts characterId={character.id} />
+      <SystemToasts
+        characterId={character.id} onArrive={() => void notes.refresh()} onOpen={openFromNotice}
+        onHistory={msg => {
+          if (msg?.mid) notes.markSent(msg.mid)
+          void notes.refresh()
+          showHistory({ focusMid: msg?.mid })
+        }}
+      />
+      {history && (
+        <NotificationPanel
+          items={notes.items} pinned={pinned} focusMid={history.focusMid}
+          onRead={notes.markRead} onReadAll={notes.markAll} onOpen={openFromNotice} onClose={() => showHistory(null)}
+        />
+      )}
       {/* Shop feature part 1: appears the instant the DM fires a shop open
           (shop_catalog RLS scopes it to this character or the whole party) —
           no route, no nav entry, exists only while a shop is live. */}
@@ -527,6 +574,21 @@ export function Layout() {
       )}
     </ScopeContext.Provider>
   )
+}
+
+/** Layout px at which the history can sit beside the screen: ultrawide only, a
+ *  magnified 16:9 screen is still 1920 (lib/uiScale.ts). */
+const WIDE = 2400
+const PINNED_KEY = 'guide.history.pinned'
+
+function useWide(): boolean {
+  const [wide, setWide] = useState(() => viewport().w >= WIDE)
+  useEffect(() => {
+    const check = () => setWide(viewport().w >= WIDE)
+    window.addEventListener('resize', check)
+    return () => window.removeEventListener('resize', check)
+  }, [])
+  return wide
 }
 
 /** Cyan scan line that sweeps top→bottom every 7–11s. Remounting via `key`

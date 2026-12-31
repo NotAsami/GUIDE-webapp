@@ -14,6 +14,7 @@
   color: var(--text);
 }
 .tour::backdrop { background: transparent; }
+.tour:focus { outline: none; }
 
 /* The dimmer is the spotlight's own shadow, so there is one thing to move. */
 .spot {
@@ -21,10 +22,24 @@
   left: 0;
   top: 0;
   box-shadow: 0 0 0 1.5px var(--cyan), 0 0 24px color-mix(in srgb, var(--cyan) 45%, transparent), 0 0 0 200vmax rgba(6, 8, 9, 0.74);
-  transition: transform var(--dur-slide) var(--ease-out), width var(--dur-slide) var(--ease-out), height var(--dur-slide) var(--ease-out);
+  transition: box-shadow 300ms ease;
 }
+/* While the drop travels the ring goes out and its hole is covered, so the
+   highlight can jump to the next control unseen. */
+.spot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(6, 8, 9, 0.74);
+  opacity: 0;
+  transition: opacity 300ms ease;
+}
+.spot.dark { box-shadow: 0 0 0 1.5px transparent, 0 0 24px transparent, 0 0 0 200vmax rgba(6, 8, 9, 0.74); }
+.spot.dark::after { opacity: 1; }
+.liquid { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+.away { visibility: hidden; }
 
-.place { position: absolute; width: min(360px, calc(calc(100vw / var(--ui-scale, 1)) - 36px)); }
+.place { position: absolute; z-index: 1; width: min(360px, calc(calc(100vw / var(--ui-scale, 1)) - 36px)); }
 
 /* Two-layer chamfer (docs/Chamfered_clip-path_corners_fix.md): the fill is the
    edge, ::before is the interior 1.5px in. */
@@ -48,9 +63,8 @@
   --fill: linear-gradient(180deg, #0f1c21, #0b1316);
   padding: 20px 22px 18px;
   font-family: var(--font-mono);
-  animation: fromRight var(--dur-slide) var(--ease-out);
 }
-.call.fromLeft { animation-name: fromLeft; }
+.call > * { animation: arrive var(--dur-press) var(--ease-out) both; }
 
 .kicker {
   display: flex;
@@ -91,10 +105,8 @@
 .btn:hover:not(:disabled), .btn:focus-visible { --edge: var(--cyan-hot); color: #fff; outline: none; }
 .btn:disabled { opacity: 0.4; cursor: default; }
 
-@keyframes fromRight { from { opacity: 0; transform: translateX(24px); } }
-@keyframes fromLeft { from { opacity: 0; transform: translateX(-24px); } }
+@keyframes arrive { from { opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .spot { transition: none; }
-  .call { animation: none; }
+  .spot, .spot::after { transition: none; }
 }

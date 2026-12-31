@@ -12,7 +12,7 @@
    as the Feature cards / Stat Panel frames. */
 .toast {
   position: fixed;
-  right: 24px;
+  right: calc(24px + var(--history-w, 0px));
   bottom: calc(var(--bar-bottom-h) + 18px);
   z-index: 120;
   width: 300px;

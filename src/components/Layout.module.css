@@ -9,6 +9,11 @@
   grid-template-rows: var(--bar-top-h) 1fr var(--bar-bottom-h);
 }
 
+/* The history column, pinned on a very wide screen. The transform makes the
+   shell the containing block for the screens' fixed boxes, so they narrow too. */
+:global(html).historyPinned { --history-w: 460px; }
+:global(html).historyPinned .shell { width: calc(100% - var(--history-w)); transform: translateZ(0); }
+
 /* ---- Topbar ---- */
 
 .topbar {
@@ -402,8 +407,12 @@
 :global(html[data-modal]) .cursor { animation-play-state: paused; }
 
 /* ---- Phones ---- */
+/* Unread transmissions. A plain count: the pulsing gold badge stays the roll
+   panel's, which is waiting on an answer. */
+.bbCount { padding: 0 5px; background: var(--cyan); color: #06131a; }
+
 /* Phone-only, see the block below. */
-.moreBtn, .moreScrim, .moreMenu { display: none; }
+.moreBtn, .moreScrim, .moreMenu, .bellBtn { display: none; }
 
 @media (max-width: 700px) {
   /* One row: name, HP, gold, rest, more. */
@@ -430,6 +439,15 @@
     display: flex; align-items: center; justify-content: center;
     position: relative; z-index: 1; width: 34px; height: 40px;
     background: none; border: 0; color: var(--beige); font-size: 17px;
+  }
+  .bellBtn {
+    display: flex; align-items: center; justify-content: center;
+    position: relative; z-index: 1; width: 34px; height: 40px;
+    background: none; border: 0; color: var(--cyan-hot); font-size: 17px;
+  }
+  .bellBtn span {
+    position: absolute; top: 2px; right: 0; padding: 0 3px; background: var(--cyan); color: #06131a;
+    font-family: var(--font-mono); font-size: var(--fs-floor); line-height: 1.2;
   }
   .moreScrim { display: block; position: fixed; inset: 0; z-index: 2; background: none; border: 0; }
   .moreMenu {
@@ -461,6 +479,8 @@
   .bbBtn[data-tour="context"]::after { content: "Dice" / ""; font-size: var(--fs-floor); letter-spacing: 0.08em; text-transform: uppercase; }
   .bbBtn:only-of-type { min-height: 50px; }
   .bbBtn i { font-size: 17px; }
+  .bbBtn.bbHistory { display: none; }
+  .bbHistory + .bbBtn[data-tour="context"] { min-height: 50px; }
   .ticker { display: none; }
 }
 
