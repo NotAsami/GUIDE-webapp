@@ -13,6 +13,8 @@ use crate::value::{Map, Val};
 
 /// equip.ts:64.
 pub const ITEM_SLOTS: [&str; 8] = ["helmet", "armor", "cloak", "boots", "gloves", "neck", "ring1", "ring2"];
+/// The gear grid plus the Shield in the off hand: everything whose effects apply.
+const WORN_KEYS: [&str; 9] = ["helmet", "armor", "cloak", "boots", "gloves", "neck", "ring1", "ring2", "shield"];
 /// equip.ts:45.
 const CONTAINER_KIND_ORDER: [&str; 4] = ["sack", "backpack", "bagOfHolding", "quiver"];
 /// shards.ts:17.
@@ -368,7 +370,7 @@ pub fn sheet_effects(graph: &Val, scope: Option<&dyn Lookup>) -> Eval<Val> {
 /// effects.ts:40. The worn gear whose effects apply passively.
 pub fn worn_gear(character: &Val) -> Vec<Val> {
     let eq = character.get("equipped");
-    ITEM_SLOTS
+    WORN_KEYS
         .iter()
         .map(|k| eq.get(k))
         .filter(|i| i.truthy())
@@ -385,7 +387,7 @@ pub fn active_effects(character: &Val) -> Vec<Val> {
 /// weapons and the bound shard. `uses` is stripped.
 pub fn gear_features(character: &Val) -> Vec<Val> {
     let eq = get_gear(character);
-    let slots = ITEM_SLOTS
+    let slots = WORN_KEYS
         .iter()
         .map(|k| eq.get(k))
         .chain(eq.get("weapons").items())
@@ -606,7 +608,7 @@ pub fn current_burden(character: &Val) -> f64 {
     for it in inventory.iter().filter(|it| !in_weightless(it)) {
         total += item_weight(it);
     }
-    for it in ITEM_SLOTS.iter().map(|k| gear.get(k)).filter(|it| it.truthy()) {
+    for it in WORN_KEYS.iter().map(|k| gear.get(k)).filter(|it| it.truthy()) {
         total += item_weight(it);
     }
     for it in gear.get("weapons").items().iter().chain(&containers) {

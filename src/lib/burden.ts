@@ -15,7 +15,7 @@
  */
 
 import type { CharacterRow, EquippedItem, EquippedGear, InventoryItem, ShardTree } from './database.types.ts'
-import { ITEM_SLOTS, getGear, getInventory, getWeapons, getContainers } from './equip.ts'
+import { WORN_KEYS, getGear, getInventory, getWeapons, getContainers } from './equip.ts'
 import { carryMultiplier, currentBurden, effectiveSheet } from './engine/index.ts'
 
 /** Per-stack weight: per-unit weight × quantity (both default sensibly). */
@@ -55,7 +55,7 @@ function allHeldItems(character: CharacterRow): (EquippedItem | InventoryItem)[]
   const items: (EquippedItem | InventoryItem)[] =
     inventory.filter(it => !weightlessIds.has(it.containerId))
 
-  for (const k of ITEM_SLOTS) {
+  for (const k of WORN_KEYS) {
     const it = gear[k]
     if (it) items.push(it)
   }
