@@ -34,8 +34,9 @@ export function route(a: XY, b: XY, kind: Path, w: number, h: number): (t: numbe
     let x = lerp(a[0], b[0], t), y = lerp(a[1], b[1], t)
     const fade = Math.sin(Math.PI * t)
     const bend = (amount: number) => { x += nx * amount; y += ny * amount }
-    if (kind === 'glide') [x, y] = curve([a[0], a[1] + up * 70], [b[0], b[1] + up * 70], t)
-    if (kind === 'sway') bend(Math.sin(t * Math.PI * 2) * 18 * fade)
+    /* gentle, but long enough that a short hop still leaves a trail */
+    if (kind === 'glide' || kind === 'sway') [x, y] = curve([a[0], a[1] + up * 150], [b[0], b[1] + up * 150], t)
+    if (kind === 'sway') bend(Math.sin(t * Math.PI * 2) * 22 * fade)
     if (kind === 'arc') [x, y] = curve([a[0], a[1] + up * 220], [b[0], b[1] + up * 220], t)
     if (kind === 'snake') bend(Math.sin(t * Math.PI * 3) * 62 * fade)
     if (kind === 'loop') {
@@ -178,7 +179,8 @@ export function createLiquid(body: HTMLCanvasElement, ribbons: HTMLCanvasElement
   let strokes = TRAILS[0], spin = 1, scale = 1, height = 0
 
   function dress(n: number) {
-    if (n < CALM.length) { spin = 1; strokes = TRAILS[n < 2 ? 0 : 2]; return }
+    /* calm hops: the plain ribbons, set wide enough to show beside the drop */
+    if (n < CALM.length) { spin = 1; strokes = TRAILS[0].map(([off, ...rest]): Stroke => [off * 1.6, ...rest]); return }
     const jitter = () => 0.75 + Math.random() * 0.5, flip = Math.random() < 0.5 ? -1 : 1
     spin = n % 2 ? -1 : 1
     strokes = TRAILS[(n * 3 + 1) % TRAILS.length].map(([off, from, to, w, c, wave = 0]) =>

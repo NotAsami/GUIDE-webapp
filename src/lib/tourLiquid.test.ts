@@ -22,3 +22,10 @@ test('the first hops are calm and neighbouring hops differ', () => {
   assert.deepEqual([1, 2].map(n => hop(n)[0]), ['glide', 'sway'])
   for (let n = 3; n < 10; n++) assert.notEqual(hop(n)[0], hop(n - 1)[0])
 })
+
+test('a calm hop bows out enough to leave a visible trail', () => {
+  const go = route([300, 140], [200, 40], hop(1)[0], 1920, 1080)
+  let length = 0
+  for (let i = 1; i <= 50; i++) { const [a, b] = go((i - 1) / 50), [c, d] = go(i / 50); length += Math.hypot(c - a, d - b) }
+  assert.ok(length > 1.5 * Math.hypot(100, 100), `${length}`)
+})
