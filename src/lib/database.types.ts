@@ -933,6 +933,10 @@ export type GraphEffect = {
    *  SPARSE BY DESIGN — filling 1/5/11 means "3 from level 11 up", not "nothing
    *  at 12". When any slot is filled the table overrides `value`. */
   byLevel?: string[]
+  /** `boost` AC only: counts only while body armour is worn. */
+  armored?: boolean
+  /** `unarmored` only: off while a Shield is carried. */
+  noShield?: boolean
 }
 
 /** A CharacterSheet with equipped-item effects already layered in (lib/effects.ts).
@@ -1029,7 +1033,9 @@ export type ItemEffects = {
    *  is the optional SECOND modifier, which is what distinguishes the Barbarian's
    *  CON from the Monk's WIS. Applies only while no body armour is worn; a shield
    *  is fine. */
-  unarmoredAc?: { base: number; ability?: AbilityKey }[]
+  unarmoredAc?: { base: number; ability?: AbilityKey; noShield?: boolean }[]
+  /** Armour Class that counts only in body armour. INJECTED ONLY, from sheetEffects. */
+  acArmored?: number
   /** Ceilings a boost may not push an ability past (`GraphEffect.cap`). Does not
    *  sum either — the LOWEST cap wins, because two "to a maximum of" clauses both
    *  have to hold. INJECTED ONLY, from sheetEffects; effectiveSheet applies it

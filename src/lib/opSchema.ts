@@ -133,6 +133,11 @@ export const OPS: Record<GraphOp, OpDef> = {
         desc: 'A ceiling the increase cannot push the score past — Primal Champion is "+4, to a maximum of 25". ABILITY SCORES ONLY: every "to a maximum of" in the rules is one, and the other stats have no such ceiling. It never lowers a score that was already above it; it only refuses to raise one past it. Leave blank for no ceiling.',
         example: '25',
       },
+      {
+        key: 'armored', type: 'boolean', label: 'Only in armour',
+        desc: 'AC ONLY: the bonus counts only while body armour is worn (the Defense fighting style).',
+        example: 'on',
+      },
     ],
   },
   useability: {
@@ -162,6 +167,11 @@ export const OPS: Record<GraphOp, OpDef> = {
         desc: 'The SECOND modifier, on top of Dexterity. Constitution for a Barbarian, Wisdom for a Monk. Leave blank for a rule that is just a number plus Dexterity.',
         example: 'CON',
       },
+      {
+        key: 'noShield', type: 'boolean', label: 'Not with a Shield',
+        desc: 'The rule switches off while a Shield is carried (the Monk).',
+        example: 'on',
+      },
     ],
   },
   adv: flag('adv', 'fa-angles-up', 'Grants advantage on the matched rolls. The target list is the whole statement.', [ONCE, ONE_OF]),
@@ -189,12 +199,12 @@ export const OPS: Record<GraphOp, OpDef> = {
     blurb: 'Offers to RE-RUN a roll that has already happened — a d20 roll, or a damage roll. Every other contribution is decided while the roll is being built; this one appears on the finished roll in the roll panel, because "if you fail the save, you can reroll it" is a decision nobody can make before seeing the number. It is an offer, never automatic — the player presses it or does not. Target a d20 roll (roll:save, roll:check, roll:attack, or roll:d20 for all three) OR a damage roll (roll:damage and its kinds) — one or the other, never both in the same effect: they are different dice and the settings that suit one are meaningless on the other.',
     fields: [{
       key: 'keep', type: 'enum', label: 'The new roll is', required: true,
-      options: ['advantage', 'new', 'better'],
-      desc: 'advantage — a second d20 joins the first and the higher one counts (Countercharm); a d20 roll only. new — the dice are replaced and the result stands, better or worse (Halfling Lucky, Great Weapon Fighting). better — the damage is rolled again and whichever TOTAL is higher counts (Savage Attacker); a damage roll only.',
+      options: ['advantage', 'new', 'better', 'raise'],
+      desc: 'advantage — a second d20 joins the first and the higher one counts (Countercharm); a d20 roll only. new — the dice are replaced and the result stands, better or worse (Halfling Lucky). raise — nothing is rolled, each die at or under the number below counts as one more than it; a damage roll only (Great Weapon Fighting). better — the damage is rolled again and whichever TOTAL is higher counts (Savage Attacker); a damage roll only.',
       example: 'advantage',
     }, {
       key: 'faces', type: 'formula', label: 'Only dice showing at most',
-      desc: 'Narrows it to the dice that came up low. Great Weapon Fighting rerolls a 1 or a 2, so this is 2; Halfling Lucky rerolls a natural 1, so this is 1. Leave blank to reroll everything, which is what Countercharm and Savage Attacker do.',
+      desc: 'Narrows it to the dice that came up low. Great Weapon Fighting counts a 1 or a 2 as 3, so this is 2; Halfling Lucky rerolls a natural 1, so this is 1. Leave blank to reroll everything, which is what Countercharm and Savage Attacker do.',
       example: '2',
     }],
   },

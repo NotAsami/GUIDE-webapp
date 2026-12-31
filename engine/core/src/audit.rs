@@ -38,6 +38,7 @@ pub const OPS: [(&str, &str, &[Field]); 20] = [
             ("stat", "Stat", true, false),
             ("value", "Amount", true, false),
             ("cap", "Up to a maximum of", false, false),
+            ("armored", "Only in armour", false, false),
         ],
     ),
     ("useability", "sheet", &[("ability", "Ability", true, false)]),
@@ -47,6 +48,7 @@ pub const OPS: [(&str, &str, &[Field]); 20] = [
         &[
             ("value", "Base", true, false),
             ("ability", "Plus (besides DEX)", false, false),
+            ("noShield", "Not with a Shield", false, false),
         ],
     ),
     ("adv", "passive", &[ONCE, ONE_OF]),
@@ -422,6 +424,12 @@ pub fn audit_node(node: &Val, nodes: &[Val], catalog_types: &Val) -> expr::Eval<
             let keep = eff.get("keep").as_str();
             if keep == Some("advantage") && dmg > 0 {
                 err("Advantage on a damage roll", format!("{who} rerolls damage with \"advantage\", and damage has none. Use \"better\" to keep whichever total is higher, or \"new\" to be stuck with the reroll."));
+            }
+            if keep == Some("raise") && (dmg == 0 || eff.get("faces").is_undefined()) {
+                err(
+                    "Nothing to raise",
+                    format!("{who} counts low dice as higher, which needs a damage roll and a face."),
+                );
             }
             if keep == Some("better") && dmg == 0 {
                 err("A d20 has one total", format!("{who} keeps the \"better\" of two totals, which only a damage roll has. On a d20 that is advantage \u{2014} use it instead."));

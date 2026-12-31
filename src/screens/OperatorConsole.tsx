@@ -4318,7 +4318,7 @@ function SpellForm({ spell, onSubmit, onDelete }: {
           <div className={styles.catGrid3}>
             <div><span className={styles.fieldLab}>Dice</span><input className={styles.sessIn} value={dice} onChange={e => setDice(e.target.value)} placeholder="e.g. 8d6" /></div>
             <div><span className={styles.fieldLab}>Per Level Above</span><input className={styles.sessIn} value={scaling} onChange={e => setScaling(e.target.value)} placeholder="e.g. 1d6" /></div>
-            <div><span className={styles.fieldLab}>Damage Type</span><input className={styles.sessIn} value={dmgType} onChange={e => setDmgType(e.target.value)} placeholder="e.g. Fire" /></div>
+            <div><span className={styles.fieldLab}>Damage Type</span><input className={styles.sessIn} value={dmgType} onChange={e => setDmgType(e.target.value)} placeholder="e.g. Fire, healing, bonus (a d4)" /></div>
           </div>
           {/* No Damage Color picker. The colour follows the Damage Type through
               lib/palette.ts — authoring it per spell was a second answer to

@@ -434,7 +434,7 @@ function Entry({
                      guessing here would reroll the wrong ones. */
                   const keep = v.rider.keep ?? 'new'
                   const patch = v.rider.rerolls === 'damage'
-                    ? rerollDamage(entry, keep === 'better' ? 'better' : 'new', v.rider.faces)
+                    ? rerollDamage(entry, keep === 'better' || keep === 'raise' ? keep : 'new', v.rider.faces)
                     : rerollD20(entry, keep === 'advantage' ? 'advantage' : 'new', v.rider.faces)
                   /* NOTHING QUALIFIED — a threshold no die met. The offer stays
                      up rather than being marked taken: the player pressed it and
@@ -449,6 +449,7 @@ function Entry({
                 <span className={styles.rrVal}>
                   {v.rider.keep === 'advantage' ? 'reroll with advantage'
                     : v.rider.keep === 'better' ? 'reroll · keep the better total'
+                    : v.rider.keep === 'raise' ? `${v.rider.faces === 1 ? '1s' : `1s–${v.rider.faces}s`} count as ${(v.rider.faces ?? 0) + 1}`
                     : v.rider.faces !== undefined ? `reroll ${v.rider.faces === 1 ? '1s' : `1s–${v.rider.faces}s`}`
                     : 'reroll'}
                 </span>

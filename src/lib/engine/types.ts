@@ -228,7 +228,7 @@ export type Rider = {
    *  rider because the entry is a SNAPSHOT: the panel acts on a roll that has
    *  already happened, and the node that offered the reroll may be unequipped or
    *  unprepared by the time the player presses it. */
-  keep?: 'advantage' | 'new' | 'better'
+  keep?: 'advantage' | 'new' | 'better' | 'raise'
   /** `reroll` only. WHICH DICE this one re-runs — the d20 of a check, save or
    *  attack, or the dice of a damage roll. Resolved from the effect's targets
    *  here rather than guessed at in the panel: `keep: 'new'` reads the same on
