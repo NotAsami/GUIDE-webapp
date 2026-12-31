@@ -545,13 +545,17 @@ export function rerollD20(entry: RollEntry, keep: 'advantage' | 'new', faces?: n
  *  Returns null when there is nothing to reroll — no damage, or a threshold no
  *  die met, which must not silently pass for a reroll that happened. */
 export function rerollDamage(
-  entry: RollEntry, keep: 'new' | 'better', faces?: number,
+  entry: RollEntry, keep: 'new' | 'better' | 'raise', faces?: number,
 ): Partial<RollEntry> | null {
   const d = entry.damage
   if (!d || !d.dice.length) return null
   if (faces !== undefined && !d.dice.some(x => x.v <= faces)) return null
 
-  const rolled = d.dice.map(x => (faces === undefined || x.v <= faces ? rerollDie(x) : x))
+  /* `raise` rolls nothing: "treat a 1 or 2 as a 3" (Great Weapon Fighting). */
+  if (keep === 'raise' && faces === undefined) return null
+  const rolled = d.dice.map(x => (faces !== undefined && x.v > faces ? x
+    : keep === 'raise' ? { ...x, v: faces! + 1, orig: x.orig ?? x.v }
+    : rerollDie(x)))
   /* KEEP THE BETTER TOTAL, not the better dice. "Use either total" is one
      choice over the whole roll — picking the higher face of each die
      individually would be a different, much stronger feature. */
@@ -642,7 +646,7 @@ export function catalogView(
         ['Casting Time', s.castingTime], ['Range', s.range], ['Duration', s.duration],
         ['Components', [s.v && 'V', s.s && 'S', s.m && 'M'].filter(Boolean).join(', ') || '—'],
       ],
-      damage: s.hasDamage && s.dice ? [[s.dice, s.dmgType ?? '—']] : [],
+      damage: s.hasDamage && s.dice && s.dmgType !== 'bonus' ? [[s.dice, s.dmgType ?? '—']] : [],
       desc: s.desc,
     }
   }

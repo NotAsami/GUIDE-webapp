@@ -829,3 +829,9 @@ test('an open trigger offer counts once, and stops counting once answered or see
   assert.equal(pendingOf(entry({ offer: { ...offer, state: 'dismissed' } })).total, 0)
   assert.equal(pendingOf(entry({ offer, acked: true })).total, 0)
 })
+
+test("'raise' counts a low die as one higher without rolling it", () => {
+  const d = rerollDamage(damaged([1, 2, 9]), 'raise', 2)!.damage!
+  assert.deepEqual(d.dice.map(x => [x.v, x.orig]), [[3, 1], [3, 2], [9, undefined]])
+})
+

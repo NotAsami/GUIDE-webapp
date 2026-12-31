@@ -279,13 +279,17 @@ export function Spellbook() {
        block below, so it is never resisted as this spell's type. */
     const contrib = rollResolution(res, crit, sp.dmgType)
     const healing = sp.dmgType === 'healing'
+    // Bless and friends: a die someone adds or subtracts, not damage.
+    const bonusDie = sp.dmgType === 'bonus'
     const roll = sp.hasDamage
-      ? rollSpellDamage(sp, castLevel, charLevel, addsSpellMod(sp) ? { ...contrib, flat: contrib.flat + spellMod } : contrib, crit)
+      ? rollSpellDamage(sp, castLevel, charLevel, bonusDie ? undefined : addsSpellMod(sp) ? { ...contrib, flat: contrib.flat + spellMod } : contrib, crit)
       : null
     if (roll) {
       setLastRollById(prev => ({ ...prev, [sp.id]: roll }))
       setFreshId(sp.id)
       window.setTimeout(() => setFreshId(f => (f === sp.id ? null : f)), 950)
+    }
+    if (roll && !bonusDie) {
       noteMsg = spellAtk
         ? `${sp.name} — ${spellAtk.attack.total} to hit`
           + (spellAtk.hit === undefined ? '' : spellAtk.hit ? ' · HIT' : ' · MISS')
@@ -328,6 +332,7 @@ export function Spellbook() {
       noteMsg = spellAtk
         ? `${sp.name} — ${spellAtk.attack.total} to hit`
           + (spellAtk.hit === undefined ? '' : spellAtk.hit ? ' · HIT' : ' · MISS')
+        : roll ? `${sp.name} — rolled ${roll.total} (${roll.expr})`
         : cantrip ? `${sp.name} cast · at-will` : `${sp.name} cast · L${castLevel} slot expended`
       // EVERY cast gets an entry, not just one that damages or arms. This used
       // to be gated on `applied.length`, so a utility spell — Detect Magic,
@@ -346,15 +351,18 @@ export function Spellbook() {
         ...(spellAtk ? { attack: spellAtk.attack } : {}),
         ...(target ? { target: { token: target.token, name: target.name, hit: spellAtk?.hit } } : {}),
         ...(atkGraph?.riders.length ? { riderGroups: [{ label: 'Attack', riders: atkGraph.riders }] } : {}),
-        lines: applied.length
-          ? applied.map(outcomeLine)
-          // Nothing mechanical to report, so the line states what the cast COST.
-          // An entry with no lines renders as an empty card, which reads as a bug.
-          : [{
-            label: 'Cast',
-            total: cantrip ? 'at-will' : `L${castLevel} slot`,
-            breakdown: `${sp.name} cast${cantrip ? ' at will' : ` using a level ${castLevel} slot`}.`,
-          }],
+        lines: [
+          ...(roll ? [{ label: 'Die', total: String(roll.total), breakdown: roll.expr }] : []),
+          ...(applied.length
+            ? applied.map(outcomeLine)
+            // Nothing mechanical to report, so the line states what the cast COST.
+            // An entry with no lines renders as an empty card, which reads as a bug.
+            : roll ? [] : [{
+              label: 'Cast',
+              total: cantrip ? 'at-will' : `L${castLevel} slot`,
+              breakdown: `${sp.name} cast${cantrip ? ' at will' : ` using a level ${castLevel} slot`}.`,
+            }]),
+        ],
       })
     }
     if (applied.some(o => o.kind === 'arm')) noteMsg = `${sp.name} — armed for your next roll`
@@ -819,7 +827,7 @@ function SpellDetail({
 
         {spell.hasDamage && (
           <div style={dmgColorStyle}>
-            <span className={styles.daDescLabel} style={{ marginTop: 18 }}>// Damage</span>
+            <span className={styles.daDescLabel} style={{ marginTop: 18 }}>// {spell.dmgType === 'bonus' ? 'Die' : 'Damage'}</span>
             {dmgInfo ? (
               <div className={styles.ddControl}>
                 <span className={styles.ddClab}>Cast At</span>
@@ -837,7 +845,7 @@ function SpellDetail({
                   <span className={styles.ddLvl}>{cantrip ? 'Will' : pact ? `Pact · L${castLevel}` : `Level ${castLevel}`}</span>
                 )}
                 <span className={styles.ddExpr}>
-                  <i className="fa-solid fa-dice-d6" /> {dmgInfo.expr} <span className={styles.ddType}>{dmgInfo.type}</span>
+                  <i className="fa-solid fa-dice-d6" /> {dmgInfo.expr} {dmgInfo.type !== 'bonus' && <span className={styles.ddType}>{dmgInfo.type}</span>}
                 </span>
                 {showStepper && castLevel > min && <span className={styles.ddUp}>▲ Upcast +{castLevel - min}</span>}
               </div>
@@ -857,7 +865,7 @@ function SpellDetail({
                       <span key={i} className={`${styles.die} ${d.v === d.sides ? styles.max : ''}`}>{d.v}</span>
                     ))}
                   </span>
-                  <span className={styles.drBreak}>{roll.expr} <span className={styles.eq}>= {roll.total}</span> {roll.type}</span>
+                  <span className={styles.drBreak}>{roll.expr} <span className={styles.eq}>= {roll.total}</span> {roll.type !== 'bonus' && roll.type}</span>
                   <span className={styles.drStamp}>{roll.stamp}</span>
                 </div>
               </div>

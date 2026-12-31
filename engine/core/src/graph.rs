@@ -1062,6 +1062,7 @@ pub fn resolve(ctx: &Context, req: &Val) -> Eval<Val> {
             let keep = match eff.get("keep").as_str() {
                 Some("advantage") => "advantage",
                 Some("better") => "better",
+                Some("raise") => "raise",
                 _ => "new",
             };
             let damage = eff
