@@ -32,9 +32,11 @@ import { buildContext, characterVars } from './engine/index.ts'
 import { evalExpr, interpolate } from './engine/index.ts'
 import { effectiveSheet } from './engine/index.ts'
 import { prereqMet } from './feats.ts'
+import { RACE_GRANT_PREFIX } from './races.ts'
 import { pactSlotCount, pactSlotLevel } from './spells.ts'
 import type { ExprScope } from './engine/index.ts'
 import type {
+  CatalogRaceRow,
   AbilityKey, CatalogClassRow, CatalogFeatureData, CatalogFeatureRow, CharacterRow,
   CharacterUpdate, ClassCasterType, ClassDef, Feature, FeatureOffer, GraphOp, HP, LevelUpPlan,
   PendingLevel, ShardTree, Spell, SpellSlot,
@@ -152,6 +154,7 @@ function collectOffers(
   shardTrees: Record<string, ShardTree>,
   fromLevel: number,
   toLevel: number,
+  raceRows: CatalogRaceRow[],
 ): FeatureOffer[] {
   /* TWO keys, because a feature can already be on the sheet under an id this
      never generated. Ros holds "Judgment Track" as `feat-<uuid>` from the Grant
@@ -165,18 +168,27 @@ function collectOffers(
   const after = scopeAt(row, shardTrees, toLevel)
   const out: FeatureOffer[] = []
 
-  for (const [id, def] of [[resolved.clsId, resolved.cls], [resolved.subId, resolved.sub]] as const) {
+  // Species and subspecies are found by the carrier assignRace leaves on the sheet.
+  const races = raceRows
+    .filter(r => had.has(`${RACE_GRANT_PREFIX}${r.id}`))
+    .map(r => [RACE_GRANT_PREFIX, r.id, r.data] as const)
+
+  for (const [prefix, id, def] of [
+    [CLASS_GRANT_PREFIX, resolved.clsId, resolved.cls],
+    [CLASS_GRANT_PREFIX, resolved.subId, resolved.sub],
+    ...races,
+  ] as const) {
     if (!id || !def) continue
     for (const ref of def.features ?? []) {
       const data = featureData.get(ref.feature_id)
       if (!data) continue
       if (!gateOpen(ref.when, after)) continue
-      const grantId = `${CLASS_GRANT_PREFIX}${id}:${ref.feature_id}`
+      const grantId = `${prefix}${id}:${ref.feature_id}`
       if (had.has(grantId) || hadTemplate.has(ref.feature_id)) continue
       out.push({
         id: grantId,
         featureId: ref.feature_id,
-        data,
+        data: prefix === RACE_GRANT_PREFIX ? { ...data, category: 'racial' } : data,
         source: def.name,
         at: gateLevel(ref.when),
         fresh: !gateOpen(ref.when, before),
@@ -200,6 +212,7 @@ export function levelUpPlan(
   classRows: CatalogClassRow[],
   featureData: Map<string, CatalogFeatureData>,
   shardTrees: Record<string, ShardTree> = {},
+  raceRows: CatalogRaceRow[] = [],
 ): LevelUpPlan {
   const sheet = row.sheet ?? {}
   const fromLevel = row.identity?.level ?? 1
@@ -254,7 +267,7 @@ export function levelUpPlan(
     castTo,
     castWritable,
     hpMaxBonus: (effectiveSheet(row, shardTrees).hp?.max ?? (sheet.hp?.max ?? 0)) - (sheet.hp?.max ?? 0),
-    offers: collectOffers(row, resolved, featureData, shardTrees, fromLevel, toLevel),
+    offers: collectOffers(row, resolved, featureData, shardTrees, fromLevel, toLevel, raceRows),
     classMissing: !resolved.cls,
   }
 }

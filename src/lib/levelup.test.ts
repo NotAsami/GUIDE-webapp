@@ -643,3 +643,11 @@ test('taking a released level learns the picked spells once', () => {
   const out = takeLevelPatch(released, released.sheet!.pendingLevel!, { ...NO_CHOICE, die: 5, spells: [sp('old'), sp('new')] })
   assert.deepEqual(out.spellbook!.spells!.map(s => s.spell_id), ['old', 'new'])
 })
+
+test('a species feature that unlocks at this level is offered', () => {
+  const row = char({ sheet: { ...char().sheet, features: [{ id: 'race:drow', name: 'Drow' }] } })
+  const races = [{ id: 'drow', draft: null, updated_at: '', data: { name: 'Drow', features: [{ feature_id: 'f_at8', when: 'level >= 8' }] } }]
+  const p = levelUpPlan(row, [], featureData, {}, races as never)
+  assert.deepEqual(p.offers.map(o => [o.id, o.fresh, o.data.category]), [['race:drow:f_at8', true, 'racial']])
+  assert.equal(levelUpPlan(row, [], featureData).offers.length, 0)
+})
