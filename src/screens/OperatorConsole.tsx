@@ -81,7 +81,7 @@ import { assignRace } from '../lib/races'
 import { longRestPatch } from '../lib/rest'
 import { SHARD_SLOT_KEYS, ejectShard, installShard, shardAvailable, shardSpent, type ShardSlotKey } from '../lib/shards'
 import { ConfirmBtn } from './OperatorBtn'
-import { pactSlotCount, pactSlotLevel } from '../lib/spells'
+import { pactSlotCount, pactSlotLevel, spellSnapshot } from '../lib/spells'
 import { proseField } from '../lib/textareaHooks'
 import { durationTurns } from '../lib/turns'
 import { useCatalogNodes } from '../lib/useCatalogNodes'
@@ -1721,6 +1721,7 @@ function ActionsTab({ row, member, catalog, featureLib, effectLib, spellLib, cla
         />
 
         <AssignClassCard
+          spellLib={spellLib}
           member={member} row={row} classLib={classLib} featureLib={featureLib}
           itemCatalog={catalog} shardCatalog={shardCatalog} onUpdate={onUpdate} log={log}
         />
@@ -4441,20 +4442,6 @@ function SpellForm({ spell, onSubmit, onDelete }: {
   )
 }
 
-/** Stamp a library template into a grantable Spell copy (fresh instance id +
- *  back-ref), mirroring featureSnapshot. Cantrips are always effectively
- *  "prepared" (never counted against the cap — lib/spells.ts preparedUsed);
- *  a levelled spell arrives known-but-unprepared, same as the player screen's
- *  default read for a spell with no `prepared` flag set. */
-function spellSnapshot(row: CatalogSpellRow): Spell {
-  return {
-    ...row.data,
-    id: `spell-${globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36).slice(2)}`,
-    spell_id: row.id,
-    prepared: row.data.level === 0,
-  }
-}
-
 type SpellDraft = { ids: string[]; picks: number }
 
 /** The spells a level offers, and how many of them may be taken. */
@@ -6457,7 +6444,8 @@ function AssignBackgroundCard({ member, row, backgroundLib, featureLib, itemCata
   )
 }
 
-function AssignClassCard({ member, row, classLib, featureLib, itemCatalog, shardCatalog, onUpdate, log }: {
+function AssignClassCard({ member, row, classLib, featureLib, spellLib, itemCatalog, shardCatalog, onUpdate, log }: {
+  spellLib: CatalogSpellRow[]
   member: PartyMember
   row: CharacterRow
   classLib: DmClassesState
@@ -6499,6 +6487,9 @@ function AssignClassCard({ member, row, classLib, featureLib, itemCatalog, shard
     return m
   }, [itemCatalog])
 
+  /** Spell copies by id, for a path's always-prepared list. */
+  const spellData = useMemo(() => new Map(spellLib.map(s => [s.id, spellSnapshot(s)])), [spellLib])
+
   /** The paths belonging to whatever is highlighted, so assigning parks the
    *  player's choice in the same write. */
   const selectedPaths = useMemo(
@@ -6510,8 +6501,8 @@ function AssignClassCard({ member, row, classLib, featureLib, itemCatalog, shard
   )
 
   const preview = useMemo(
-    () => (selected ? assignClass(row, selected.id, selected.data, featureData, itemData, shardCatalog, selectedPaths) : null),
-    [selected, row, featureData, itemData, shardCatalog, selectedPaths],
+    () => (selected ? assignClass(row, selected.id, selected.data, featureData, itemData, shardCatalog, selectedPaths, spellData) : null),
+    [selected, row, featureData, itemData, shardCatalog, selectedPaths, spellData],
   )
 
   /** The class this character is ACTUALLY on — not whatever is highlighted in
@@ -6524,7 +6515,7 @@ function AssignClassCard({ member, row, classLib, featureLib, itemCatalog, shard
   async function takePath(pth: CatalogClassRow) {
     if (busy) return
     setBusy(true)
-    const r = assignSubclass(row, pth.id, pth.data, featureData, shardCatalog)
+    const r = assignSubclass(row, pth.id, pth.data, featureData, shardCatalog, spellData)
     const ok = await onUpdate(r.patch)
     setBusy(false)
     if (!ok) return

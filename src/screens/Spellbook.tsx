@@ -433,7 +433,7 @@ export function Spellbook() {
   }
 
   function togglePrepare() {
-    if (!selectedSpell || selectedSpell.level === 0 || !preparing) return
+    if (!selectedSpell || selectedSpell.level === 0 || selectedSpell.always || !preparing) return
     const sp = selectedSpell
     if (!sp.prepared && preparedUsed(sb) >= preparedMax) {
       pushNote('Prepared Limit Reached')
@@ -775,7 +775,7 @@ function SpellRow({ sp, ready, selected, preparing, onSelect }: { sp: Spell; rea
           <span className={styles.dot} />
         </span>
       ) : (
-        <span className={`${styles.prepDot} ${sp.prepared ? styles.prep : styles.unprep}`} title={sp.prepared ? 'Prepared' : 'Known · not prepared'}>
+        <span className={`${styles.prepDot} ${sp.prepared ? styles.prep : styles.unprep}`} title={sp.always ? 'Always prepared' : sp.prepared ? 'Prepared' : 'Known · not prepared'}>
           <span className={styles.dot} />
         </span>
       )}
@@ -964,7 +964,7 @@ function SpellDetail({
           <button type="button" className={styles.actBtn} disabled={!canCast} onClick={onCast}>
             <span className={styles.abFrame} /><span className={styles.abInner}><i className="fa-solid fa-wand-sparkles" /> {castLabel}</span>
           </button>
-          {!cantrip && preparing && (
+          {!cantrip && preparing && !spell.always && (
             <button type="button" className={`${styles.actBtn} ${styles.secondary}`} onClick={onTogglePrepare}>
               <span className={styles.abFrame} />
               <span className={styles.abInner}>

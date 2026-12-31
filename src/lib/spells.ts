@@ -5,7 +5,7 @@
  *  cantrips scale by CHARACTER level, not by a chosen cast level (CLAUDE.md
  *  canon; the mockup's upcast stepper is dropped for cantrips). */
 
-import type { ActiveEffect, CharacterSpellbook, Spell, SpellSlot } from './database.types.ts'
+import type { ActiveEffect, CatalogSpellRow, CharacterSpellbook, Spell, SpellSlot } from './database.types.ts'
 import { parseDice, rolledDice, type RolledDie, type Rider } from './engine/index.ts'
 // One-way: the engine reaches effects/equip/shards, none of which import this.
 // TYPE-ONLY, deliberately. effects.ts imports this module (isPrepared decides
@@ -48,7 +48,7 @@ export function isPrepared(sp: Spell, sb: CharacterSpellbook | undefined | null)
  *  a KNOWN-style caster (no cap to track); callers should hide the stat
  *  rather than call this when `!preparesSpells(sb)`. */
 export function preparedUsed(sb: CharacterSpellbook | undefined | null): number {
-  return (sb?.spells ?? []).filter(s => s.level > 0 && s.prepared).length
+  return (sb?.spells ?? []).filter(s => s.level > 0 && s.prepared && !s.always).length
 }
 
 export function slotFor(sb: CharacterSpellbook | undefined | null, level: number): SpellSlot | undefined {
@@ -291,4 +291,16 @@ export function shortDuration(raw: string | undefined): string {
   if (!s) return '—'
   if (s.startsWith('instant')) return 'Inst.'
   return shortSpan(s) ?? cap(raw!.trim())
+}
+
+/** A library spell stamped into an owned copy (fresh id + back-ref), mirroring
+ *  featureSnapshot. Cantrips are always effectively prepared; a levelled spell
+ *  arrives known but unprepared. */
+export function spellSnapshot(row: CatalogSpellRow): Spell {
+  return {
+    ...row.data,
+    id: `spell-${globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36).slice(2)}`,
+    spell_id: row.id,
+    prepared: row.data.level === 0,
+  }
 }

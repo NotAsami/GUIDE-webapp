@@ -33,6 +33,7 @@ import { evalExpr, interpolate } from './engine/index.ts'
 import { effectiveSheet } from './engine/index.ts'
 import { prereqMet } from './feats.ts'
 import { RACE_GRANT_PREFIX } from './races.ts'
+import { grantSpells } from './choices.ts'
 import { pactSlotCount, pactSlotLevel } from './spells.ts'
 import type { ExprScope } from './engine/index.ts'
 import type {
@@ -454,15 +455,19 @@ export function levelUpPatch(
   const known = new Set((sb.spells ?? []).map(s => s.spell_id))
   const learned = (choices.spells ?? []).filter(s => !known.has(s.spell_id))
 
+  const granting = sheet.spellGrants ?? []
+  const due = grantSpells([...(sb.spells ?? []), ...learned], granting, plan.toLevel)
+  const opened = due.later.length !== granting.length
+
   const spellbookPatch = {
     ...(writeSlots ? { slots } : {}),
-    ...(learned.length ? { spells: [...(sb.spells ?? []), ...learned] } : {}),
+    ...(learned.length || opened ? { spells: due.spells } : {}),
     ...(plan.castWritable && plan.castTo ? { saveDC: plan.castTo.saveDC, attackBonus: plan.castTo.attackBonus } : {}),
   }
 
   return {
     identity: { ...(row.identity ?? {}), level: plan.toLevel },
-    sheet: nextSheet,
+    sheet: opened ? { ...nextSheet, spellGrants: due.later.length ? due.later : undefined } : nextSheet,
     ...(Object.keys(spellbookPatch).length ? { spellbook: { ...sb, ...spellbookPatch } } : {}),
   }
 }
