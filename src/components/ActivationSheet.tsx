@@ -204,6 +204,11 @@ export function useActivation(host: ActivationHost) {
         const next = Math.min(healMax, cur + total)
         nextSheet = { ...nextSheet, hp: { ...hp, current: next, max: baseMax } }
         lines.push({ label: f.rollLabel ?? 'Healed', total: `+${next - cur}`, breakdown: `${breakdown} · HP ${cur} → ${next}`, tone: 'heal' })
+      } else if (f.rollTone === 'temp') {
+        // Temporary HP does not stack: the higher amount stays.
+        const hp = sheet.hp ?? { current: 0, max: 0 }
+        nextSheet = { ...nextSheet, hp: { ...hp, temp: Math.max(hp.temp ?? 0, total) } }
+        lines.push({ label: f.rollLabel ?? 'Temporary HP', total: `${total}`, breakdown, tone: 'heal' })
       } else {
         // Other rolls are show-only — the player applies the effect (like an attack).
         lines.push({ label: f.rollLabel ?? 'Result', total: `${total}`, breakdown, tone: f.rollTone })

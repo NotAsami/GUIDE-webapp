@@ -468,7 +468,7 @@ export type Feature = {
    *  feature may not be on the sheet any more. */
   picks?: number | string
   /** Optional toast tone for the roll line ('heal' green / 'buff' cyan). */
-  rollTone?: 'heal' | 'buff'
+  rollTone?: 'heal' | 'buff' | 'temp'
   /** Variables this feature introduces (lib/engine). Shape only for now — no
    *  authoring UI writes it yet. */
   vars?: VarDef[]
@@ -1743,6 +1743,11 @@ export type Spell = {
   hasDamage: boolean
   dice?: string      // e.g. "8d6", "3d4+3"
   scaling?: string   // added per upcast level (levelled) or per tier (cantrip)
+  /** A second damage type rolled with the first (Flame Strike). */
+  extraDmg?: { dice: string; dmgType: string; scaling?: string }
+  /** Separate attack-and-damage rolls per cast; 'tier' = one more at 5/11/17 (Eldritch Blast). */
+  rays?: number | 'tier'
+  raysPerLevel?: number
   dmgType?: string
   /* NO dmgColor. The damage display's colour comes from `dmgType` through
      lib/palette.ts, the same place the roll context panel and `[text]{fire}`

@@ -19,7 +19,7 @@ import { colorOf } from '../lib/palette'
 import type { PartyRosterRow } from '../lib/database.types'
 import {
   addsSpellMod, damageAt, isCaster, isPrepared, maxCastLevel, pactSlotCount, pactSlotLevel, pactSlotsAvail,
-  preparedUsed, preparesSpells, rollSpellDamage, shortDuration, shortTime,
+  preparedUsed, preparesSpells, rayCount, extraSpell, rollSpellDamage, shortDuration, shortTime,
 } from '../lib/spells'
 import { Icon } from '../components/Icon'
 import styles from './Spellbook.module.css'
@@ -131,7 +131,9 @@ export function Spellbook() {
   // so there's nothing to pick. Neither does a spell explicitly authored
   // `canUpcast: false` (some spells simply do nothing on upcast) — in both
   // cases the control is ABSENT, not disabled.
-  const showStepper = !!selectedSpell && !cantrip && selectedSpell.hasDamage && !pactInfo && selectedSpell.canUpcast !== false
+  // A spell with no dice gets one only when it says it upcasts (Hold Person).
+  const showStepper = !!selectedSpell && !cantrip && !pactInfo
+    && (selectedSpell.hasDamage ? selectedSpell.canUpcast !== false : selectedSpell.canUpcast === true)
   const min = selectedSpell ? selectedSpell.level : 0
   const max = selectedSpell ? maxCastLevel(selectedSpell, sb) : 0
   const castLevel = !selectedSpell ? 0
@@ -234,137 +236,161 @@ export function Spellbook() {
     })
     if (!saved.ok) return
 
-    let noteMsg: string
+    let noteMsg = ''
     const subject = gid('spell', sp)
     const targetAc = target?.ac
 
-    /* THE ATTACK, when the spell calls for one. Fire Bolt is a d20 before it is
-       damage, and the app rolled only the damage — the player threw the attack
-       die somewhere else and the two halves of one cast lived apart.
-       `sub: 'spell'` is what `roll:attack.spell` matches; the melee/ranged half
-       rides on `ability` for the same reason a greataxe swing is both. Same
-       roller the weapon card uses, so the crit threshold cannot drift. */
-    const atkRes = sp.attack
-      ? resolve(graph, {
-        kind: 'attack', sub: 'spell', ability: sp.attack, subject, tags: sp.tags,
-        cast: castLevel, proficient: true, targetAc,
-      })
-      : null
-    const atkGraph = atkRes ? rollResolution(atkRes) : null
-    const spellAtk = atkRes
-      ? rollAttack(
-        (sb.attackBonus ?? 0) + (atkGraph?.flat ?? 0),
-        [
-          { label: 'SPELL ATK', value: sb.attackBonus ?? 0 },
-          ...(atkGraph?.terms ?? []),
-        ],
-        atkRes, targetAc,
-      )
-      : null
-    const crit = spellAtk?.attack.crit ?? false
+    // Each ray is its own attack, damage and log entry, on one slot.
+    const rays = rayCount(sp, castLevel, charLevel)
+    for (let ray = 1; ray <= rays; ray++) {
+      const title = rays > 1 ? `${sp.name} · ${ray}/${rays}` : sp.name
+      /* THE ATTACK, when the spell calls for one. Fire Bolt is a d20 before it is
+         damage, and the app rolled only the damage — the player threw the attack
+         die somewhere else and the two halves of one cast lived apart.
+         `sub: 'spell'` is what `roll:attack.spell` matches; the melee/ranged half
+         rides on `ability` for the same reason a greataxe swing is both. Same
+         roller the weapon card uses, so the crit threshold cannot drift. */
+      const atkRes = sp.attack
+        ? resolve(graph, {
+          kind: 'attack', sub: 'spell', ability: sp.attack, subject, tags: sp.tags,
+          cast: castLevel, proficient: true, targetAc,
+        })
+        : null
+      const atkGraph = atkRes ? rollResolution(atkRes) : null
+      const spellAtk = atkRes
+        ? rollAttack(
+          (sb.attackBonus ?? 0) + (atkGraph?.flat ?? 0),
+          [
+            { label: 'SPELL ATK', value: sb.attackBonus ?? 0 },
+            ...(atkGraph?.terms ?? []),
+          ],
+          atkRes, targetAc,
+        )
+        : null
+      const crit = spellAtk?.attack.crit ?? false
 
-    // The same boundary the weapon roller uses, on the roll kind a spell has:
-    // the spell IS the subject, so a feature can target it by gid or by tag.
-    // `cast` becomes real here: the level the slot was actually spent at, which
-    // is what "1d6 per level above 1st" has always wanted to read.
-    //
-    // RESOLVED AFTER THE D20 on an attack spell, so an on-hit contribution can
-    // read `hit` — the same ordering rollWeaponAttack keeps.
-    const res = resolve(graph, {
-      kind: 'damage', sub: 'spell', subject, tags: sp.tags, cast: castLevel,
-      targetAc, ...(spellAtk ? { hit: spellAtk.hit } : {}),
-    })
-    /* The spell's OWN type is what decides which contributions belong in its
-       total: a rider in another type leaves `flat` and becomes its own damage
-       block below, so it is never resisted as this spell's type. */
-    const contrib = rollResolution(res, crit, sp.dmgType)
-    const healing = sp.dmgType === 'healing'
-    // Bless and friends: a die someone adds or subtracts, not damage.
-    const bonusDie = sp.dmgType === 'bonus'
-    const roll = sp.hasDamage
-      ? rollSpellDamage(sp, castLevel, charLevel, bonusDie ? undefined : addsSpellMod(sp) ? { ...contrib, flat: contrib.flat + spellMod } : contrib, crit)
-      : null
-    if (roll) {
-      setLastRollById(prev => ({ ...prev, [sp.id]: roll }))
-      setFreshId(sp.id)
-      window.setTimeout(() => setFreshId(f => (f === sp.id ? null : f)), 950)
-    }
-    if (roll && !bonusDie) {
-      noteMsg = spellAtk
-        ? `${sp.name} — ${spellAtk.attack.total} to hit`
-          + (spellAtk.hit === undefined ? '' : spellAtk.hit ? ' · HIT' : ' · MISS')
-          + ` · ${roll.total} ${roll.type} damage`
-        : healing ? `${sp.name} — heals ${roll.total} HP` : `${sp.name} — ${roll.total} ${roll.type} damage (${roll.expr})`
-      addRoll({
-        kind: 'custom',
-        title: sp.name,
-        subtitle: cantrip ? 'Cantrip' : `Level ${castLevel} slot`,
-        icon: spellIcon(sp),
-        subject: { kind: 'spell', id: sp.id },
-        ...(spellAtk ? { attack: spellAtk.attack } : {}),
-        ...(target ? { target: { token: target.token, name: target.name, hit: spellAtk?.hit } } : {}),
-        // The DC the target rolls against, in the slot an attack roll would
-        // fill. Shown only when the SPELL says it calls for a save; the DC is
-        // the caster's, because 5e derives it once per caster.
-        ...(sp.save && sb.saveDC !== undefined ? { saveDC: sb.saveDC, saveAbility: sp.save } : {}),
-        // A real DamageRoll rather than a prose line: that is what gives a spell
-        // die chips, a rerollable die, the contribution list and the catalog
-        // sheet. Every panel surface built in 5b–5e applies the moment the shape
-        // is right, and none of it had to know spells existed.
-        damage: {
-          diceExpr: roll.expr, dice: roll.rolls, bonus: roll.mod,
-          total: roll.total, type: roll.type, crit: false,
-          breakdown: `${roll.expr} = ${roll.total}`,
-        },
-        // A rider in another type is its own block — never folded into the
-        // spell's total, where it would be resisted as the spell's type.
-        ...(contrib.extra.length ? { extraDamage: extraDamageRolls(contrib.extra, crit) } : {}),
-        riderGroups: [
-          { label: 'Attack', riders: atkGraph?.riders ?? [] },
-          { label: 'Damage', riders: roll.riders },
-        ].filter(g => g.riders.length),
-        notes: [...(atkRes?.notes ?? []), ...res.notes].length
-          ? [...(atkRes?.notes ?? []), ...res.notes] : undefined,
-        problems: [...(atkRes?.problems ?? []), ...res.problems].length
-          ? [...(atkRes?.problems ?? []), ...res.problems] : undefined,
+      // The same boundary the weapon roller uses, on the roll kind a spell has:
+      // the spell IS the subject, so a feature can target it by gid or by tag.
+      // `cast` becomes real here: the level the slot was actually spent at, which
+      // is what "1d6 per level above 1st" has always wanted to read.
+      //
+      // RESOLVED AFTER THE D20 on an attack spell, so an on-hit contribution can
+      // read `hit` — the same ordering rollWeaponAttack keeps.
+      const res = resolve(graph, {
+        kind: 'damage', sub: 'spell', subject, tags: sp.tags, cast: castLevel,
+        targetAc, ...(spellAtk ? { hit: spellAtk.hit } : {}),
       })
-    } else {
-      noteMsg = spellAtk
-        ? `${sp.name} — ${spellAtk.attack.total} to hit`
-          + (spellAtk.hit === undefined ? '' : spellAtk.hit ? ' · HIT' : ' · MISS')
-        : roll ? `${sp.name} — rolled ${roll.total} (${roll.expr})`
-        : cantrip ? `${sp.name} cast · at-will` : `${sp.name} cast · L${castLevel} slot expended`
-      // EVERY cast gets an entry, not just one that damages or arms. This used
-      // to be gated on `applied.length`, so a utility spell — Detect Magic,
-      // Shield, most of the list — logged nothing at all: no toast, no roll in
-      // the context panel, and therefore no "open panel" either. The player
-      // pressed Cast, saw a note flash by, and had to trust a slot had gone.
-      // §16's visibility argument does not stop at spells that roll dice.
-      addRoll({
-        kind: 'custom', title: sp.name,
-        subtitle: cantrip ? 'Cantrip' : `Level ${castLevel} slot`,
-        icon: spellIcon(sp),
-        subject: { kind: 'spell', id: sp.id },
-        /* AN ATTACK SPELL NEED NOT DEAL DAMAGE. Shocking Grasp's rider is the
-           lost reaction, not the die — so the d20 rides on this entry too,
-           rather than only on the damage branch. */
-        ...(spellAtk ? { attack: spellAtk.attack } : {}),
-        ...(target ? { target: { token: target.token, name: target.name, hit: spellAtk?.hit } } : {}),
-        ...(atkGraph?.riders.length ? { riderGroups: [{ label: 'Attack', riders: atkGraph.riders }] } : {}),
-        lines: [
-          ...(roll ? [{ label: 'Die', total: String(roll.total), breakdown: roll.expr }] : []),
-          ...(applied.length
-            ? applied.map(outcomeLine)
-            // Nothing mechanical to report, so the line states what the cast COST.
-            // An entry with no lines renders as an empty card, which reads as a bug.
-            : roll ? [] : [{
-              label: 'Cast',
-              total: cantrip ? 'at-will' : `L${castLevel} slot`,
-              breakdown: `${sp.name} cast${cantrip ? ' at will' : ` using a level ${castLevel} slot`}.`,
-            }]),
-        ],
-      })
+      /* The spell's OWN type is what decides which contributions belong in its
+         total: a rider in another type leaves `flat` and becomes its own damage
+         block below, so it is never resisted as this spell's type. */
+      const contrib = rollResolution(res, crit, sp.dmgType)
+      const healing = sp.dmgType === 'healing'
+      const temp = sp.dmgType === 'temp'
+      // Bless and friends: a die someone adds or subtracts, not damage.
+      const bonusDie = sp.dmgType === 'bonus'
+      const roll = sp.hasDamage
+        ? rollSpellDamage(sp, castLevel, charLevel, bonusDie ? undefined : addsSpellMod(sp) ? { ...contrib, flat: contrib.flat + spellMod } : contrib, crit)
+        : null
+      if (roll) {
+        setLastRollById(prev => ({ ...prev, [sp.id]: roll }))
+        setFreshId(sp.id)
+        window.setTimeout(() => setFreshId(f => (f === sp.id ? null : f)), 950)
+      }
+      const second = extraSpell(sp)
+      const extraRoll = second ? rollSpellDamage(second, castLevel, charLevel, undefined, crit) : null
+      const extra = [
+        ...contrib.extra,
+        ...(extraRoll ? [{
+          type: extraRoll.type, dice: extraRoll.rolls, flat: extraRoll.mod, sources: [sp.name],
+          expr: `${extraRoll.rolls.length}d${extraRoll.sides}`,
+        }] : []),
+      ]
+      // Temporary HP does not stack: the higher amount stays.
+      if (roll && temp) {
+        const hp = character.sheet?.hp ?? { current: 0, max: 0 }
+        void updateSection('sheet', {
+          ...(character.sheet ?? {}), ...(nextFeatures ? { features: nextFeatures } : {}),
+          hp: { ...hp, temp: Math.max(hp.temp ?? 0, roll.total) },
+        })
+      }
+      if (roll && !bonusDie && !temp) {
+        noteMsg = spellAtk
+          ? `${sp.name} — ${spellAtk.attack.total} to hit`
+            + (spellAtk.hit === undefined ? '' : spellAtk.hit ? ' · HIT' : ' · MISS')
+            + ` · ${roll.total} ${roll.type} damage`
+          : healing ? `${sp.name} — heals ${roll.total} HP` : `${sp.name} — ${roll.total} ${roll.type} damage (${roll.expr})`
+        addRoll({
+          kind: 'custom',
+          title,
+          subtitle: cantrip ? 'Cantrip' : `Level ${castLevel} slot`,
+          icon: spellIcon(sp),
+          subject: { kind: 'spell', id: sp.id },
+          ...(spellAtk ? { attack: spellAtk.attack } : {}),
+          ...(target ? { target: { token: target.token, name: target.name, hit: spellAtk?.hit } } : {}),
+          // The DC the target rolls against, in the slot an attack roll would
+          // fill. Shown only when the SPELL says it calls for a save; the DC is
+          // the caster's, because 5e derives it once per caster.
+          ...(sp.save && sb.saveDC !== undefined ? { saveDC: sb.saveDC, saveAbility: sp.save } : {}),
+          // A real DamageRoll rather than a prose line: that is what gives a spell
+          // die chips, a rerollable die, the contribution list and the catalog
+          // sheet. Every panel surface built in 5b–5e applies the moment the shape
+          // is right, and none of it had to know spells existed.
+          damage: {
+            diceExpr: roll.expr, dice: roll.rolls, bonus: roll.mod,
+            total: roll.total, type: roll.type, crit: false,
+            breakdown: `${roll.expr} = ${roll.total}`,
+          },
+          // A rider in another type is its own block — never folded into the
+          // spell's total, where it would be resisted as the spell's type.
+          ...(extra.length ? { extraDamage: extraDamageRolls(extra, crit) } : {}),
+          riderGroups: [
+            { label: 'Attack', riders: atkGraph?.riders ?? [] },
+            { label: 'Damage', riders: roll.riders },
+          ].filter(g => g.riders.length),
+          notes: [...(atkRes?.notes ?? []), ...res.notes].length
+            ? [...(atkRes?.notes ?? []), ...res.notes] : undefined,
+          problems: [...(atkRes?.problems ?? []), ...res.problems].length
+            ? [...(atkRes?.problems ?? []), ...res.problems] : undefined,
+        })
+      } else {
+        noteMsg = spellAtk
+          ? `${sp.name} — ${spellAtk.attack.total} to hit`
+            + (spellAtk.hit === undefined ? '' : spellAtk.hit ? ' · HIT' : ' · MISS')
+          : roll ? temp ? `${sp.name} — ${roll.total} temporary HP` : `${sp.name} — rolled ${roll.total} (${roll.expr})`
+          : cantrip ? `${sp.name} cast · at-will` : `${sp.name} cast · L${castLevel} slot expended`
+        // EVERY cast gets an entry, not just one that damages or arms. This used
+        // to be gated on `applied.length`, so a utility spell — Detect Magic,
+        // Shield, most of the list — logged nothing at all: no toast, no roll in
+        // the context panel, and therefore no "open panel" either. The player
+        // pressed Cast, saw a note flash by, and had to trust a slot had gone.
+        // §16's visibility argument does not stop at spells that roll dice.
+        addRoll({
+          kind: 'custom', title,
+          subtitle: cantrip ? 'Cantrip' : `Level ${castLevel} slot`,
+          icon: spellIcon(sp),
+          subject: { kind: 'spell', id: sp.id },
+          /* AN ATTACK SPELL NEED NOT DEAL DAMAGE. Shocking Grasp's rider is the
+             lost reaction, not the die — so the d20 rides on this entry too,
+             rather than only on the damage branch. */
+          ...(spellAtk ? { attack: spellAtk.attack } : {}),
+          ...(target ? { target: { token: target.token, name: target.name, hit: spellAtk?.hit } } : {}),
+          ...(atkGraph?.riders.length ? { riderGroups: [{ label: 'Attack', riders: atkGraph.riders }] } : {}),
+          lines: [
+            ...(roll ? [{ label: temp ? 'Temporary HP' : 'Die', total: String(roll.total), breakdown: roll.expr }] : []),
+            ...(applied.length
+              ? applied.map(outcomeLine)
+              // Nothing mechanical to report, so the line states what the cast COST.
+              // An entry with no lines renders as an empty card, which reads as a bug.
+              : roll ? [] : [{
+                label: 'Cast',
+                total: cantrip ? 'at-will' : `L${castLevel} slot`,
+                breakdown: `${sp.name} cast${cantrip ? ' at will' : ` using a level ${castLevel} slot`}.`,
+              }]),
+          ],
+        })
+      }
     }
+    if (rays > 1) noteMsg = `${sp.name} — ${rays} rays rolled, see the roll panel`
     if (applied.some(o => o.kind === 'arm')) noteMsg = `${sp.name} — armed for your next roll`
     pushNote(noteMsg)
     setFlashOn(true)
@@ -495,6 +521,8 @@ export function Spellbook() {
                       max={max}
                       canCast={canCast}
                       dmgInfo={dmgInfo}
+                      extraInfo={extraSpell(selectedSpell) ? damageAt(extraSpell(selectedSpell)!, castLevel, charLevel) : null}
+                      rays={rayCount(selectedSpell, castLevel, charLevel)}
                       attackBonus={sb.attackBonus}
                       roll={lastRollById[selectedSpell.id] ?? null}
                       fresh={freshId === selectedSpell.id}
@@ -731,7 +759,7 @@ function SpellRow({ sp, ready, selected, preparing, onSelect }: { sp: Spell; rea
 }
 
 function SpellDetail({
-  spell, cantrip, preparing, pact, showStepper, castLevel, min, max, canCast, dmgInfo, attackBonus, roll, fresh, flashOn,
+  spell, cantrip, preparing, pact, showStepper, castLevel, min, max, canCast, dmgInfo, extraInfo, rays, attackBonus, roll, fresh, flashOn,
   noteText, noteFlash, onStep, onCast, onPartySpend, healDice, onTogglePrepare,
 }: {
   spell: Spell
@@ -744,6 +772,8 @@ function SpellDetail({
   max: number
   canCast: boolean
   dmgInfo: ReturnType<typeof damageAt>
+  extraInfo: ReturnType<typeof damageAt>
+  rays: number
   /** The caster's spell attack bonus, for a spell that calls for an attack
    *  roll. Undefined when the profile has none — the row then says so rather
    *  than showing a confident +0. */
@@ -825,9 +855,24 @@ function SpellDetail({
           </div>
         )}
 
+        {!spell.hasDamage && showStepper && (
+          <div className={styles.ddControl} style={{ marginTop: 18 }}>
+            <span className={styles.ddClab}>Cast At</span>
+            <div className={styles.ddStepper}>
+              <button type="button" className={styles.ddStep} disabled={castLevel <= min} aria-label="Lower cast level" onClick={() => onStep(-1)}>
+                <i className="fa-solid fa-minus" />
+              </button>
+              <span className={styles.ddLvl}>Level {castLevel}</span>
+              <button type="button" className={styles.ddStep} disabled={castLevel >= max} aria-label="Raise cast level" onClick={() => onStep(1)}>
+                <i className="fa-solid fa-plus" />
+              </button>
+            </div>
+          </div>
+        )}
+
         {spell.hasDamage && (
           <div style={dmgColorStyle}>
-            <span className={styles.daDescLabel} style={{ marginTop: 18 }}>// {spell.dmgType === 'bonus' ? 'Die' : 'Damage'}</span>
+            <span className={styles.daDescLabel} style={{ marginTop: 18 }}>// {spell.dmgType === 'bonus' ? 'Die' : spell.dmgType === 'temp' ? 'Temporary HP' : 'Damage'}</span>
             {dmgInfo ? (
               <div className={styles.ddControl}>
                 <span className={styles.ddClab}>Cast At</span>
@@ -845,7 +890,9 @@ function SpellDetail({
                   <span className={styles.ddLvl}>{cantrip ? 'Will' : pact ? `Pact · L${castLevel}` : `Level ${castLevel}`}</span>
                 )}
                 <span className={styles.ddExpr}>
-                  <i className="fa-solid fa-dice-d6" /> {dmgInfo.expr} {dmgInfo.type !== 'bonus' && <span className={styles.ddType}>{dmgInfo.type}</span>}
+                  <i className="fa-solid fa-dice-d6" /> {dmgInfo.expr} {dmgInfo.type !== 'bonus' && dmgInfo.type !== 'temp' && <span className={styles.ddType}>{dmgInfo.type}</span>}
+                  {extraInfo && <> + {extraInfo.expr} <span className={styles.ddType}>{extraInfo.type}</span></>}
+                  {rays > 1 && <> × {rays} rays</>}
                 </span>
                 {showStepper && castLevel > min && <span className={styles.ddUp}>▲ Upcast +{castLevel - min}</span>}
               </div>
@@ -865,7 +912,7 @@ function SpellDetail({
                       <span key={i} className={`${styles.die} ${d.v === d.sides ? styles.max : ''}`}>{d.v}</span>
                     ))}
                   </span>
-                  <span className={styles.drBreak}>{roll.expr} <span className={styles.eq}>= {roll.total}</span> {roll.type !== 'bonus' && roll.type}</span>
+                  <span className={styles.drBreak}>{roll.expr} <span className={styles.eq}>= {roll.total}</span> {roll.type !== 'bonus' && roll.type !== 'temp' && roll.type}</span>
                   <span className={styles.drStamp}>{roll.stamp}</span>
                 </div>
               </div>

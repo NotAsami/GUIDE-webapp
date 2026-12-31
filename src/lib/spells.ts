@@ -161,13 +161,28 @@ export function damageAt(sp: Spell, castLevel: number, charLevel: number): Damag
   if (!base) return null
   const per = sp.scaling ? parseDice(sp.scaling) : null
 
-  const extra = sp.level === 0
+  // A spell that grows in rays does not also grow each ray's dice.
+  const extra = sp.rays === 'tier' ? 0 : sp.level === 0
     ? cantripTier(charLevel) - 1
     : Math.max(0, castLevel - sp.level)
 
   const count = base.count + (per?.count ?? 0) * extra
   const mod = base.mod + (per?.mod ?? 0) * extra
   return { count, sides: base.sides, mod, type: sp.dmgType ?? '', expr: fmtExpr(count, base.sides, mod) }
+}
+
+/** How many separate rays one cast throws. */
+export function rayCount(sp: Spell, castLevel: number, charLevel: number): number {
+  if (sp.rays === 'tier') return cantripTier(charLevel)
+  if (!sp.rays) return 1
+  return sp.rays + (sp.raysPerLevel ?? 0) * Math.max(0, castLevel - sp.level)
+}
+
+/** The second damage type as a spell of its own, so `damageAt` and
+ *  `rollSpellDamage` scale and roll it like the first. */
+export function extraSpell(sp: Spell): Spell | null {
+  const x = sp.extraDmg
+  return x ? { ...sp, hasDamage: true, dice: x.dice, scaling: x.scaling ?? '', dmgType: x.dmgType } : null
 }
 
 export type SpellRoll = {
