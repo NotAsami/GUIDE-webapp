@@ -28,6 +28,7 @@ import { Icon } from '../components/Icon'
 interface RouteContext {
   character: CharacterRow
   updateSection: <K extends CharacterSection>(section: K, next: CharacterRow[K]) => Promise<SaveResult>
+  updateSections: (patch: Partial<Pick<CharacterRow, CharacterSection>>) => Promise<SaveResult>
   shardTrees?: Record<string, ShardTree>
 }
 
@@ -52,7 +53,7 @@ const EXHAUSTION_EFFECTS = [
  *  skills and passives are computed by SRD math (lib/dnd.ts) from the canon
  *  ability scores — never the mockup's placeholder numbers. */
 export function Stats() {
-  const { character, updateSection, shardTrees = {} } = useOutletContext<RouteContext>()
+  const { character, updateSection, updateSections, shardTrees = {} } = useOutletContext<RouteContext>()
   // DISPLAY from the effective sheet (base + equipped-gear + shard effects).
   // Write-paths below spread from `character.sheet` (the canon base) — never
   // from `view`.
@@ -113,9 +114,17 @@ export function Stats() {
   }
 
   async function removeEffect(id: string) {
-    await updateSection('resources', {
+    const resources = {
       ...character.resources, activeEffects: effects.filter(e => e.id !== id),
-    } as unknown as CharacterRow['resources'])
+    } as unknown as CharacterRow['resources']
+    // Ending a maximum HP effect (Aid) takes current HP down to the new maximum.
+    const hp = character.sheet?.hp
+    const max = effectiveSheet({ ...character, resources }, shardTrees).hp?.max
+    await updateSections({
+      resources,
+      ...(hp && max !== undefined && (hp.current ?? 0) > max && effects.find(e => e.id === id)?.effects.maxHp
+        ? { sheet: { ...character.sheet, hp: { ...hp, current: max } } } : {}),
+    })
   }
 
   const meta = (

@@ -52,7 +52,9 @@ export function longRestPatch(character: CharacterRow, shardTrees: Record<string
 
   const hp = sheet.hp ?? { current: 0, max: 0 }
   const baseMax = hp.max ?? 0
-  const healMax = effectiveSheet(character, shardTrees).hp?.max ?? baseMax
+  // The rest ends every effect, so a maximum one of them lends (Aid) does not count.
+  const bare = { ...character, resources: { ...character.resources, activeEffects: [] } as CharacterRow['resources'] }
+  const healMax = effectiveSheet(bare, shardTrees).hp?.max ?? baseMax
   const hpHealed = Math.max(0, healMax - (hp.current ?? 0))
   const nextSheet: CharacterSheet = { ...sheet, hp: { ...hp, current: healMax, max: baseMax, temp: 0 } }
   lines.push({
@@ -153,7 +155,9 @@ export function shortRestPatch(
 
   const hp = sheet.hp ?? { current: 0, max: 0 }
   const baseMax = hp.max ?? 0
-  const healMax = effectiveSheet(character, shardTrees).hp?.max ?? baseMax
+  // The rest ends every effect, so a maximum one of them lends (Aid) does not count.
+  const bare = { ...character, resources: { ...character.resources, activeEffects: [] } as CharacterRow['resources'] }
+  const healMax = effectiveSheet(bare, shardTrees).hp?.max ?? baseMax
   const healed = Math.max(0, opts.rolls.reduce((a, b) => a + b, 0) + opts.conMod * opts.spend)
   const nextHp = Math.min(healMax, (hp.current ?? 0) + healed)
   const gained = nextHp - (hp.current ?? 0)

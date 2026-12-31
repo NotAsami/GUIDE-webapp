@@ -19,8 +19,9 @@ import { colorOf } from '../lib/palette'
 import type { PartyRosterRow } from '../lib/database.types'
 import {
   addsSpellMod, damageAt, isCaster, isPrepared, maxCastLevel, pactSlotCount, pactSlotLevel, pactSlotsAvail,
-  preparedUsed, preparesSpells, rayCount, extraSpell, rollSpellDamage, shortDuration, shortTime,
+  preparedUsed, preparesSpells, rayCount, extraSpell, spellEffect, effectsAfterCast, rollSpellDamage, shortDuration, shortTime,
 } from '../lib/spells'
+import { activeEffects } from '../lib/effects'
 import { Icon } from '../components/Icon'
 import styles from './Spellbook.module.css'
 import { RenamedNote } from '../components/RenamedNote'
@@ -193,10 +194,19 @@ export function Spellbook() {
     return { ...sb, slots: slots.map(s => (s.level === castLevel ? { ...s, expended: s.expended + 1 } : s)) }
   }
 
-  /** A cast at a party member costs the same slot a plain cast does. */
+  /** A cast at a party member costs the same slot a plain cast does, and ends
+   *  the caster's own concentration effect like any other concentration spell. */
   function spendForPartyCast() {
     const next = spendSlot()
-    if (next) void updateSection('spellbook', next)
+    const now = activeEffects(character)
+    const after = selectedSpell?.concentration ? effectsAfterCast(now, selectedSpell, null) : now
+    if (!next && after.length === now.length) return
+    void updateSections({
+      ...(next ? { spellbook: next } : {}),
+      ...(after.length === now.length ? {} : {
+        resources: { ...character.resources, activeEffects: after } as CharacterRow['resources'],
+      }),
+    })
   }
 
   async function castSpell() {
@@ -227,12 +237,29 @@ export function Spellbook() {
         usesPatch[f.id] !== undefined ? { ...f, uses: { ...f.uses!, current: usesPatch[f.id] } } : f)
       : null
 
+    // What the spell leaves on the sheet, and the concentration it ends.
+    const effect = spellEffect(sp, castLevel)
+    const before = activeEffects({ ...character, resources: (applied.length ? resources : character.resources) as CharacterRow['resources'] })
+    const after = effectsAfterCast(before, sp, effect)
+    const effectsChanged = !!effect || after.length !== before.length
+    // Aid raises current HP along with the maximum. A recast only adds what the
+    // old cast had not already given.
+    const gain = Math.max(0, (effect?.effects.maxHp ?? 0) - (before.find(e => e.spellId === sp.id)?.effects.maxHp ?? 0))
+    const hp = character.sheet?.hp
+    const nextSheet = nextFeatures || (gain && hp) ? {
+      ...(character.sheet ?? {}),
+      ...(nextFeatures ? { features: nextFeatures } : {}),
+      ...(gain && hp ? { hp: { ...hp, current: (hp.current ?? 0) + gain } } : {}),
+    } : null
+
     // ONE round trip. The slot spend and the armed modifier are the same press,
     // and two writes could land apart — leaving a slot spent with nothing armed.
     const saved = await updateSections({
       ...(nextSb ? { spellbook: nextSb } : {}),
-      ...(applied.length ? { resources: resources as CharacterRow['resources'] } : {}),
-      ...(nextFeatures ? { sheet: { ...(character.sheet ?? {}), features: nextFeatures } } : {}),
+      ...(applied.length || effectsChanged ? {
+        resources: { ...(applied.length ? resources : character.resources), activeEffects: after } as CharacterRow['resources'],
+      } : {}),
+      ...(nextSheet ? { sheet: nextSheet } : {}),
     })
     if (!saved.ok) return
 
@@ -309,7 +336,7 @@ export function Spellbook() {
       if (roll && temp) {
         const hp = character.sheet?.hp ?? { current: 0, max: 0 }
         void updateSection('sheet', {
-          ...(character.sheet ?? {}), ...(nextFeatures ? { features: nextFeatures } : {}),
+          ...(nextSheet ?? character.sheet ?? {}),
           hp: { ...hp, temp: Math.max(hp.temp ?? 0, roll.total) },
         })
       }
@@ -937,7 +964,7 @@ function SpellDetail({
               </span>
             </button>
           )}
-          {spell.partyCastable && <PartyCastButton spell={spell} healDice={healDice} disabled={!canCast} onSpend={onPartySpend} />}
+          {spell.partyCastable && <PartyCastButton spell={spell} castLevel={castLevel} healDice={healDice} disabled={!canCast} onSpend={onPartySpend} />}
         </div>
       </div>
     </div>
@@ -952,7 +979,7 @@ function SpellDetail({
  *  handoff: no range check, no concentration tracking, no save adjudication —
  *  it just rolls (heal mode) or authors (effect mode) the number/status and
  *  applies it. */
-function PartyCastButton({ spell, healDice, disabled, onSpend }: { spell: Spell; healDice?: string; disabled: boolean; onSpend: () => void }) {
+function PartyCastButton({ spell, castLevel, healDice, disabled, onSpend }: { spell: Spell; castLevel: number; healDice?: string; disabled: boolean; onSpend: () => void }) {
   const { addRoll } = useRollLog()
   const [open, setOpen] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -985,8 +1012,17 @@ function PartyCastButton({ spell, healDice, disabled, onSpend }: { spell: Spell;
     } else {
       line = { label: 'Effect', total: spell.name, breakdown: `Applied to ${member.name}${spell.effectNote ? ` · ${spell.effectNote}` : ''}`, tone: 'buff' }
     }
-    const effect = isHeal ? null : { name: spell.name, icon: spellIcon(spell), kind: spell.effectTone ?? 'buff', note: spell.effectNote }
-    const res = await castPartyEffect(member.id, heal, effect)
+    const own = spellEffect(spell, castLevel)
+    const effect = isHeal ? null : {
+      name: spell.name, icon: spellIcon(spell), kind: spell.effectTone ?? 'buff', note: spell.effectNote,
+      ...(own ? {
+        effects: own.effects, spellId: own.spellId, note: own.note,
+        ...(own.turns ? { turns: own.turns } : {}), ...(own.concentration ? { concentration: true } : {}),
+      } : {}),
+    }
+    // shortcut: the server caps healing at the stored max, so Aid on an ally at full
+    // health raises only the maximum; lift that in cast_party_effect if it matters.
+    const res = await castPartyEffect(member.id, own?.effects.maxHp ?? heal, effect)
     setBusy(false)
     if (!res.ok) { setNote('Cast failed — try again.'); return }
     onSpend()
