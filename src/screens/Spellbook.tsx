@@ -18,7 +18,7 @@ import { castPartyEffect, fetchPartyRoster } from '../lib/party'
 import { colorOf } from '../lib/palette'
 import type { PartyRosterRow } from '../lib/database.types'
 import {
-  damageAt, isCaster, isPrepared, maxCastLevel, pactSlotCount, pactSlotLevel, pactSlotsAvail,
+  addsSpellMod, damageAt, isCaster, isPrepared, maxCastLevel, pactSlotCount, pactSlotLevel, pactSlotsAvail,
   preparedUsed, preparesSpells, rollSpellDamage, shortDuration, shortTime,
 } from '../lib/spells'
 import { Icon } from '../components/Icon'
@@ -96,8 +96,7 @@ export function Spellbook() {
   const preparing = preparesSpells(sb)
   // 0 or absent = follow the class table; a number the DM typed wins. Never written back.
   const preparedMax = sb.preparedMax || Number(graph.scope.preparedSpells ?? 0)
-  // Healing spells add the spellcasting modifier.
-  const healMod = Number(graph.scope[sb.ability ?? ''] ?? 0)
+  const spellMod = Number(graph.scope[sb.ability ?? ''] ?? 0)
   const spells = sb.spells ?? []
   const slots = normalizedSlots(sb.slots)
   const pactInfo = pactInfoFor(sb, charLevel)
@@ -281,7 +280,7 @@ export function Spellbook() {
     const contrib = rollResolution(res, crit, sp.dmgType)
     const healing = sp.dmgType === 'healing'
     const roll = sp.hasDamage
-      ? rollSpellDamage(sp, castLevel, charLevel, healing ? { ...contrib, flat: contrib.flat + healMod } : contrib, crit)
+      ? rollSpellDamage(sp, castLevel, charLevel, addsSpellMod(sp) ? { ...contrib, flat: contrib.flat + spellMod } : contrib, crit)
       : null
     if (roll) {
       setLastRollById(prev => ({ ...prev, [sp.id]: roll }))
@@ -498,7 +497,7 @@ export function Spellbook() {
                       onCast={castSpell}
                       onPartySpend={spendForPartyCast}
                       healDice={selectedSpell.healDice
-                        || (dmgInfo ? `${dmgInfo.count}d${dmgInfo.sides} + ${Math.max(0, dmgInfo.mod + healMod)}` : undefined)}
+                        || (dmgInfo ? `${dmgInfo.count}d${dmgInfo.sides} + ${Math.max(0, dmgInfo.mod + (addsSpellMod(selectedSpell) ? spellMod : 0))}` : undefined)}
                       onTogglePrepare={togglePrepare}
                     />
                   ) : (

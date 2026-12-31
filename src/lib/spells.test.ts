@@ -5,7 +5,7 @@ import type { CharacterSpellbook, Spell } from './database.types.ts'
 import {
   cantripTier, damageAt, isCaster, isPrepared, maxCastLevel,
   pactSlotCount, pactSlotLevel, pactSlotsAvail, preparedUsed, preparesSpells, rollSpellDamage,
-  shortDuration, shortTime,
+  shortDuration, shortTime, addsSpellMod,
 } from './spells.ts'
 import { scalingFromText } from './spells.ts'
 import type { Rider } from './engine/index.ts'
@@ -314,4 +314,11 @@ test('scalingFromText reads dice-per-step scaling and nothing else', () => {
   assert.equal(scalingFromText('The spell creates two beams at level 5, three beams at level 11.'), undefined)
   assert.equal(scalingFromText('You can target one additional creature for each spell slot level above 2.'), undefined)
   assert.equal(scalingFromText(undefined), undefined)
+})
+
+test('the spellcasting modifier is added only where the text says so', () => {
+  const desc = 'the target takes Force damage equal to 1d8 plus your spellcasting ability modifier.'
+  assert.equal(addsSpellMod(spell({ dice: '1d8', desc })), true)
+  assert.equal(addsSpellMod(spell({ dice: '2d8', desc: 'regain 2d8 Hit Points.' })), false)
+  assert.equal(addsSpellMod(spell({ dice: '5d8', desc: '5d8 Force damage. Then 4d6 plus your spellcasting ability modifier.' })), false)
 })
