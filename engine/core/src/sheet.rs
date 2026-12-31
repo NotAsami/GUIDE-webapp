@@ -14,7 +14,9 @@ use crate::value::{Map, Val};
 /// equip.ts:64.
 pub const ITEM_SLOTS: [&str; 8] = ["helmet", "armor", "cloak", "boots", "gloves", "neck", "ring1", "ring2"];
 /// The gear grid plus the Shield in the off hand: everything whose effects apply.
-const WORN_KEYS: [&str; 9] = ["helmet", "armor", "cloak", "boots", "gloves", "neck", "ring1", "ring2", "shield"];
+const WORN_KEYS: [&str; 9] = [
+    "helmet", "armor", "cloak", "boots", "gloves", "neck", "ring1", "ring2", "shield",
+];
 /// equip.ts:45.
 const CONTAINER_KIND_ORDER: [&str; 4] = ["sack", "backpack", "bagOfHolding", "quiver"];
 /// shards.ts:17.
