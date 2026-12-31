@@ -472,7 +472,7 @@ export function OperatorConsole() {
     const featureData = new Map<string, CatalogFeatureData>()
     for (const f of featureLib.features) if (f.data?.published) featureData.set(f.id, f.data)
     return {
-      plan: levelUpPlan(selectedRow, classLib.classes, featureData, shardCatalog),
+      plan: levelUpPlan(selectedRow, classLib.classes, featureData, shardCatalog, raceLib.races),
       feats: featureLib.features.filter(f => f.data?.published && f.data.category === 'feat'),
     }
   })()
