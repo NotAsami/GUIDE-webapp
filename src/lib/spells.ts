@@ -137,6 +137,13 @@ export function pactSlotsAvail(sb: CharacterSpellbook | undefined | null, charLe
   return Math.max(0, pactSlotCount(charLevel) - (sb?.pactExpended ?? 0))
 }
 
+/** Whether the spell's own text adds the spellcasting modifier to its dice.
+ *  Read from the text because Prayer of Healing heals without it and Spiritual
+ *  Weapon, which deals damage, has it. */
+export function addsSpellMod(sp: Spell): boolean {
+  return !!sp.dice && !!sp.desc?.includes(`${sp.dice} plus your spellcasting ability modifier`)
+}
+
 export type DamageInfo = { count: number; sides: number; mod: number; type: string; expr: string }
 
 function fmtExpr(count: number, sides: number, mod: number): string {
