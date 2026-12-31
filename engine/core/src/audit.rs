@@ -426,7 +426,10 @@ pub fn audit_node(node: &Val, nodes: &[Val], catalog_types: &Val) -> expr::Eval<
                 err("Advantage on a damage roll", format!("{who} rerolls damage with \"advantage\", and damage has none. Use \"better\" to keep whichever total is higher, or \"new\" to be stuck with the reroll."));
             }
             if keep == Some("raise") && (dmg == 0 || eff.get("faces").is_undefined()) {
-                err("Nothing to raise", format!("{who} counts low dice as higher, which needs a damage roll and a face."));
+                err(
+                    "Nothing to raise",
+                    format!("{who} counts low dice as higher, which needs a damage roll and a face."),
+                );
             }
             if keep == Some("better") && dmg == 0 {
                 err("A d20 has one total", format!("{who} keeps the \"better\" of two totals, which only a damage roll has. On a d20 that is advantage \u{2014} use it instead."));
