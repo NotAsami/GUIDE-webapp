@@ -594,3 +594,19 @@ test('two scaling boosts sum, exactly as two flat ones do', () => {
   assert.equal(effectiveSheet(c).hp?.max, 52)
 })
 
+test('a Monk rule switches off with a Shield, and Defense counts only in armour', () => {
+  const monk: Feature = { ...unarmoredRule(10, 'CON'), graph: [{ id: 'g1', op: 'unarmored', label: 'UD', value: '10', ability: 'CON', noShield: true }] }
+  const defense: Feature = { ...unarmoredRule(10, undefined, 'f-def'), name: 'Defense', graph: [{ id: 'g2', op: 'boost', label: 'Defense', stat: 'AC', value: '1', armored: true }] }
+  const shield = { id: 's1', name: 'Shield', isShield: true, baseAc: 2 }
+  const mail = { id: 'a1', name: 'Mail', baseAc: 16 }
+  const ac = (worn?: object) => effectiveSheet(character({
+    sheet: { ...BARE, features: [monk, defense] },
+    equipped: worn ? { armor: worn } : {},
+  } as never)).ac
+  const bare = ac()!
+  assert.equal(ac(mail), 17)                // 16 + Defense, no Monk rule
+  assert.equal(ac(shield), 10 + 1 + 2)      // DEX 12 and the Shield, no CON
+  assert.equal(bare, 10 + 1 + 1)            // DEX 12 and CON 13, no Defense
+
+})
+

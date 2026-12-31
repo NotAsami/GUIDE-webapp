@@ -288,6 +288,7 @@ pub fn sheet_effects(graph: &Val, scope: Option<&dyn Lookup>) -> Eval<Val> {
     let mut attack_abilities: Vec<&'static str> = Vec::new();
     let mut ability_cap = Map::new();
     let mut unarmored: Vec<Val> = Vec::new();
+    let mut ac_armored = 0.0;
     for g in graph.items() {
         let op = g.get("op").as_str().unwrap_or("");
         if op == "unarmored" {
@@ -298,6 +299,9 @@ pub fn sheet_effects(graph: &Val, scope: Option<&dyn Lookup>) -> Eval<Val> {
             let mut rule = Map::from([("base".to_owned(), Val::Num(base))]);
             if let Some(key) = ability_key(g.get("ability")) {
                 rule.insert("ability".to_owned(), Val::str(key));
+            }
+            if g.get("noShield").truthy() {
+                rule.insert("noShield".to_owned(), Val::Bool(true));
             }
             unarmored.push(Val::obj(rule));
             continue;
@@ -331,6 +335,11 @@ pub fn sheet_effects(graph: &Val, scope: Option<&dyn Lookup>) -> Eval<Val> {
                 _ => continue,
             }
         }
+        // "While wearing armour": kept apart so `armor_class` can tell.
+        if stat.as_str() == Some("AC") && g.get("armored").truthy() {
+            ac_armored += amt;
+            continue;
+        }
         mods.push(obj([("stat", stat.clone()), ("amt", Val::Num(amt))]));
         // Lowest wins: two "to a maximum of" clauses both have to hold.
         let cap = g.get("cap");
@@ -348,7 +357,7 @@ pub fn sheet_effects(graph: &Val, scope: Option<&dyn Lookup>) -> Eval<Val> {
             }
         }
     }
-    if mods.is_empty() && attack_abilities.is_empty() && unarmored.is_empty() {
+    if mods.is_empty() && attack_abilities.is_empty() && unarmored.is_empty() && ac_armored == 0.0 {
         return Ok(Val::Undefined);
     }
     let mut out = compile_effects(&mods, &Val::Undefined).spread();
@@ -357,6 +366,9 @@ pub fn sheet_effects(graph: &Val, scope: Option<&dyn Lookup>) -> Eval<Val> {
             "attackAbilities".to_owned(),
             Val::arr(attack_abilities.into_iter().map(Val::str).collect()),
         );
+    }
+    if ac_armored != 0.0 {
+        out.insert("acArmored".to_owned(), Val::Num(ac_armored));
     }
     if !unarmored.is_empty() {
         out.insert("unarmoredAc".to_owned(), Val::arr(unarmored));
@@ -680,6 +692,9 @@ pub fn armor_class(character: &Val, base: &Val, abilities: &Val, sources: &[Sour
         // Unarmored rules apply only with no body armour on — a shield is fine.
         for s in sources {
             for rule in s.fx.get("unarmoredAc").items() {
+                if rule.get("noShield").truthy() && shield.is_some() {
+                    continue;
+                }
                 let ability = rule.get("ability");
                 let extra = ability.truthy().then(|| {
                     let label = ability.to_js_string().to_uppercase();
@@ -746,6 +761,9 @@ pub fn armor_class(character: &Val, base: &Val, abilities: &Val, sources: &[Sour
     for (i, s) in sources.iter().enumerate() {
         if s.fx.get("ac").truthy() && Some(i) != shield_source {
             bonuses.push((s.obj.get("name").clone(), s.fx.get("ac").clone()));
+        }
+        if armour.is_some() && s.fx.get("acArmored").truthy() {
+            bonuses.push((s.obj.get("name").clone(), s.fx.get("acArmored").clone()));
         }
     }
 
