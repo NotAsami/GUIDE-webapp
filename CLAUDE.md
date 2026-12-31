@@ -77,6 +77,9 @@ Phase 0 (Supabase schema + auth/RLS + app shell + wire screens to DB)
   button for surfaces in their own files). Player-side splits: `EquipmentCarry.tsx`,
   `InventoryPopup.tsx`, `ShardTree.tsx`, `components/Handout.tsx` (handout dock + parchment
   page, mounted in Layout; handout list reaches screens through the Outlet context).
+- Notifications: `lib/voice.ts` broadcasts a DM send and files one `notifications` row per character;
+  `lib/notificationView.ts` is what it says and where it leads, read by both `SystemToasts.tsx` and
+  `NotificationPanel.tsx` (the history).
 - `src/styles/tokens.css` + `global.css` — design tokens (CSS vars) shared by all screens.
 - `supabase/migrations/` + `supabase/seed.sql` — a new install: the schema, then the starting catalog
   (SRD + generic conditions + an example shop and loot table; no characters, no campaign).

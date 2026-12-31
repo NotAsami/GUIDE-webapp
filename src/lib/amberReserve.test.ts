@@ -30,6 +30,7 @@ const ALLOWED: Record<string, string> = {
   'src/components/Creep.module.css': 'the creep effect — the reveal itself bleeding through',
   'src/screens/Lore.module.css': 'memories being "taken" by digitisation — reveal foreshadowing',
   'src/components/SystemToasts.module.css': 'the corrupted G.U.I.D.E. voice tone only (.toast.corrupted)',
+  'src/components/NotificationPanel.module.css': 'the corrupted G.U.I.D.E. voice in the history (.amber rows)',
   'src/components/NpcWebView.module.css': 'console tone (players get .player cyan overrides) and the G.U.I.D.E. system node',
   'src/components/NpcWebView.tsx': 'the G.U.I.D.E. system-type edge',
   'src/components/LevelUpOverlay.module.css': 'the DM\'s level-up overlay — the operator speaking',

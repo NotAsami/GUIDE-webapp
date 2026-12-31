@@ -1,9 +1,8 @@
 /**
  * The G.U.I.D.E. "voice" — a Supabase Realtime broadcast channel carrying the
  * Operator's pushes to player clients: system notices, ITEM ACQUIRED pings and
- * effect notifications. Ephemeral by design (no table, no migration): a notice
- * is a moment, not a record — an offline player simply misses it, exactly like
- * a tabletop aside. The DM console SENDS on this channel; the player Layout
+ * effect notifications. The toast is a moment; each send
+ * is also filed in `notifications`, so a player who was away can read it later. The DM console SENDS on this channel; the player Layout
  * LISTENS and renders toasts (components/SystemToasts.tsx).
  *
  * Scope note: broadcast channels are not row-secured like Postgres tables — any
@@ -21,7 +20,7 @@ export type VoiceMsg =
   /** Free-text system notice (the Broadcast panel). */
   | { kind: 'notice'; target: string; message: string; tone: VoiceTone }
   /** Grant Item ping — the ITEM ACQUIRED toast. */
-  | { kind: 'item'; target: string; name: string; icon?: string; rarity?: string }
+  | { kind: 'item'; target: string; name: string; icon?: string; rarity?: string; shard?: boolean }
   /** Apply Effect ping. `fxKind` (not `kind` — that's the VoiceMsg discriminant)
    *  tones the toast: cyan buff, gold condition, red debuff — same vocabulary
    *  as ActiveEffect.kind and the DM console's own effect list. */
@@ -36,11 +35,28 @@ export type VoiceMsg =
    *  (A push needs no ping: the dock opening is the notice.) */
   | { kind: 'handout'; target: string; name: string; image?: boolean }
 
+/** As received: `mid` ties a toast to its history rows. */
+export type SentVoiceMsg = VoiceMsg & { mid?: string }
+
 /** `target` is a character id, or 'all' for the whole party. */
 export const ALL_PARTY = 'all'
 
 const CHANNEL = 'guide-voice'
 const EVENT = 'voice'
+
+/** One history row per character addressed (migration 0032). A failure here
+ *  must not swallow the live toast. */
+async function record(msg: SentVoiceMsg): Promise<void> {
+  let ids = [msg.target]
+  if (msg.target === ALL_PARTY) {
+    const { data, error } = await supabase.from('characters').select('id')
+    if (error) console.warn('notification history not saved:', error.message)
+    ids = (data ?? []).map(c => (c as { id: string }).id)
+  }
+  if (!ids.length) return
+  const { error } = await supabase.from('notifications').insert(ids.map(id => ({ character_id: id, payload: msg })))
+  if (error) console.warn('notification history not saved:', error.message)
+}
 
 /**
  * Join the voice channel. Pass `onMessage` to listen (player side); use the
@@ -48,7 +64,7 @@ const EVENT = 'voice'
  * lives in a ref so re-renders never tear the subscription down.
  * `send` resolves false when the push didn't go through (still connecting).
  */
-export function useGuideVoice(onMessage?: (msg: VoiceMsg) => void): (msg: VoiceMsg) => Promise<boolean> {
+export function useGuideVoice(onMessage?: (msg: SentVoiceMsg) => void): (msg: VoiceMsg) => Promise<boolean> {
   const cbRef = useRef(onMessage)
   cbRef.current = onMessage
   const chRef = useRef<ReturnType<typeof supabase.channel> | null>(null)
@@ -56,7 +72,7 @@ export function useGuideVoice(onMessage?: (msg: VoiceMsg) => void): (msg: VoiceM
   useEffect(() => {
     const ch = supabase.channel(CHANNEL)
     ch.on('broadcast', { event: EVENT }, ({ payload }) => {
-      cbRef.current?.(payload as VoiceMsg)
+      cbRef.current?.(payload as SentVoiceMsg)
     })
     ch.subscribe()
     chRef.current = ch
@@ -69,7 +85,10 @@ export function useGuideVoice(onMessage?: (msg: VoiceMsg) => void): (msg: VoiceM
   return async (msg: VoiceMsg) => {
     const ch = chRef.current
     if (!ch || ch.state !== 'joined') return false
-    const res = await ch.send({ type: 'broadcast', event: EVENT, payload: msg })
+    // Filed BEFORE the broadcast, so a player who refetches on the ping finds it.
+    const sent: SentVoiceMsg = { ...msg, mid: crypto.randomUUID() }
+    await record(sent)
+    const res = await ch.send({ type: 'broadcast', event: EVENT, payload: sent })
     return res === 'ok'
   }
 }

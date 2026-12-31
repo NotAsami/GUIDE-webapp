@@ -7586,7 +7586,7 @@ function ShardsTab({ row, member, shardLib, onUpdate, onVoice, log }: {
     if (has) {
       log(<>Revoked <span className={styles.obj}>{tree?.name}</span> from <span className={styles.who}>{firstName(member.name)}</span>'s satchel</>, 'danger')
     } else {
-      void onVoice({ kind: 'item', target: member.id, name: tree?.name ?? 'Shard', icon: tree?.icon, rarity: tree?.rarity })
+      void onVoice({ kind: 'item', target: member.id, name: tree?.name ?? 'Shard', icon: tree?.icon, rarity: tree?.rarity, shard: true })
       log(<>Granted <span className={styles.obj}>{tree?.name}</span> to <span className={styles.who}>{firstName(member.name)}</span></>, 'cyan')
     }
   }
