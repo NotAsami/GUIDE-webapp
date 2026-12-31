@@ -276,7 +276,7 @@ export function Inventory() {
     if (!p) {
       // The only reason equipTargetPatch refuses a 'gear' target is the
       // attunement cap (lib/equip.ts) — say so, rather than a silent no-op.
-      if (target.kind === 'gear') {
+      if (target.kind === 'gear' || target.kind === 'shield') {
         addRoll({
           kind: 'custom', title: item.name, subtitle: 'Attunement full',
           icon: item.icon ?? 'fa-ring',

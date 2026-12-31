@@ -1327,6 +1327,8 @@ export type EquippedGear = {
    *  enforces "1 backpack, 1 bag of holding, 1 sack, 1 quiver" without a slot enum. */
   containers?: Partial<Record<ContainerKind, EquippedItem | null>>
   guideShard?: EquippedItem | null
+  /** A Shield is held in the off hand, so it is not a gear-grid slot. */
+  shield?: EquippedItem | null
 } & { [K in ItemSlot]?: EquippedItem | null }
 
 export type ProgressStory = {

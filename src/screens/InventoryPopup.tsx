@@ -130,7 +130,7 @@ export function ItemPopup({
        in a hand, not fitted to one of the eight gear slots. Reading the absent
        slot as "Not equippable" told the player the opposite of the truth about
        every sword in the game. */
-    ['Slot', item.slot
+    ['Slot', item.isShield ? 'Off hand' : item.slot
       ? isRingSlot(item.slot) ? 'Ring' : item.slot.replace(/^\w/, c => c.toUpperCase())
       : cat === 'weapon' ? (item.hand === 'off' ? 'Off hand' : item.hand === 'main' ? 'Main hand' : 'Held — main or off hand')
         : asContainer ? 'Carry' : 'Not equippable'],
@@ -313,6 +313,7 @@ export function ItemPopup({
 function equipLabel(target: EquipTarget): string {
   switch (target.kind) {
     case 'gear':      return 'Equip'
+    case 'shield':    return 'Equip · Off'
     case 'weapon':    return target.hand === 'main' ? 'Equip · Main' : 'Equip · Off'
     case 'container': return 'Equip'
     case 'none':      return target.reason

@@ -25,7 +25,7 @@ import type {
 } from '../lib/database.types'
 import {
   ITEM_SLOTS, getContainers, getGear, getInventory, getWeapons,
-  unequipContainerPatch, unequipGearPatch, unequipWeaponPatch,
+  unequipContainerPatch, unequipGearPatch, unequipShieldPatch, unequipWeaponPatch,
 } from '../lib/equip'
 import { PERSON, freeCellFor, place, routeItem } from '../lib/placement'
 import { CAT_LABEL } from '../lib/items'
@@ -89,6 +89,7 @@ export function OperatorInventory({ row, member, confiscated, onUpdate, log }: {
       const it = (gear as Record<string, InventoryItem | null | undefined>)[slot]
       return it ? [{ item: it, where: slot, patch: () => unequipGearPatch(slot, gear, inventory) }] : []
     }),
+    ...(gear.shield ? [{ item: gear.shield as InventoryItem, where: 'off hand', patch: () => unequipShieldPatch(gear, inventory) }] : []),
     ...getWeapons(gear).map(w => ({
       item: w as InventoryItem,
       where: w.hand ? `${w.hand} hand` : 'weapon',
