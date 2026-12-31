@@ -2312,6 +2312,15 @@ export type ShopCatalogRow = { id: string; data: Shop; is_open: boolean; open_fo
 export type ShopCatalogInsert = { id?: string; data: Shop; is_open?: boolean; open_for?: string | null }
 export type ShopCatalogUpdate = { data?: Shop; is_open?: boolean; open_for?: string | null }
 
+/** One filed send (migration 0032). `payload` is a VoiceMsg (lib/voice.ts). */
+export type NotificationRow = {
+  id: string
+  character_id: string
+  payload: Json
+  created_at: string
+  read_at: string | null
+}
+
 export type Database = {
   public: {
     Tables: {
@@ -2367,6 +2376,12 @@ export type Database = {
         Row: LootOpenRow
         Insert: LootOpenInsert
         Update: LootOpenUpdate
+        Relationships: []
+      }
+      notifications: {
+        Row: NotificationRow
+        Insert: { character_id: string; payload: Json }
+        Update: { read_at?: string }
         Relationships: []
       }
       handouts: {

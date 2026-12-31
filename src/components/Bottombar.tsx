@@ -8,12 +8,15 @@ interface Props {
   onReopenShop: () => void
   rollPanelOpen: boolean
   onToggleRollPanel: () => void
+  unread: number
+  historyOpen: boolean
+  onToggleHistory: () => void
 }
 
 /** Bottom strip: one line of flavour, then the real controls. Nothing here
  *  may look like live status unless it is — a ticking "Save" counter or a
  *  hardcoded "DM Online" reads as fact to a player. */
-export function Bottombar({ shopOpen, shopDismissed, onReopenShop, rollPanelOpen, onToggleRollPanel }: Props) {
+export function Bottombar({ shopOpen, shopDismissed, onReopenShop, rollPanelOpen, onToggleRollPanel, unread, historyOpen, onToggleHistory }: Props) {
   const { rolls } = useRollLog()
 
   /* THE REMINDER THAT OUTLIVES THE TOAST.
@@ -38,6 +41,14 @@ export function Bottombar({ shopOpen, shopDismissed, onReopenShop, rollPanelOpen
         <span className="lab" aria-hidden="true">Neural Link:</span><span className="val" aria-hidden="true">Stable</span>
 
         <div className={styles.bbRight}>
+          {/* Phones open it from the top bar instead. */}
+          <button
+            type="button" className={`${styles.bbBtn} ${styles.bbHistory} ${historyOpen ? styles.on : ''}`}
+            onClick={onToggleHistory} aria-expanded={historyOpen}
+          >
+            <i className="fa-solid fa-bell" aria-hidden="true" /> TRANSMISSIONS
+            {unread > 0 && <span className={styles.bbCount} aria-label={`${unread} unread`}>{unread}</span>}
+          </button>
           {/* Left the shop takeover open with "Leave Shop" — the DM hasn't
               closed it server-side, so it's still live for the taking. */}
           {shopOpen && shopDismissed && (

@@ -1,217 +1,126 @@
 /**
  * Player-side system toasts — the receiving end of the G.U.I.D.E. voice channel
- * (lib/voice.ts). Renders the Operator's pushes top-right, above the topbar
- * divider: ITEM ACQUIRED (grant), EFFECT APPLIED, and free-text system notices
- * in the Normal (cyan) or Corrupted (amber, glitched) tone — the toast layer the
- * Operator Console mockup simulates in `toastLayer`.
+ * (lib/voice.ts). What each one says is lib/notificationView.ts, shared with the
+ * history panel.
  *
  * Mounted once in Layout with the bound character's id; messages targeted at
  * another PC are ignored client-side ('all' passes). RollToast lives bottom-right,
- * this layer lives top-right — they never collide.
+ * this layer sits centre-right.
  */
 
 import { useEffect, useRef, useState } from 'react'
-import { useGuideVoice, ALL_PARTY, type VoiceMsg } from '../lib/voice'
+import { useGuideVoice, ALL_PARTY, type SentVoiceMsg } from '../lib/voice'
 import { useFoundryMessages } from '../lib/foundry'
+import { describe } from '../lib/notificationView'
 import { chime } from '../lib/chime'
 import styles from './SystemToasts.module.css'
-import { Icon } from './Icon'
 
-const RAR_COLOR: Record<string, string> = {
-  common: 'var(--rar-common)',
-  uncommon: 'var(--rar-uncommon)',
-  rare: 'var(--rar-rare)',
-  legendary: 'var(--rar-legend)',
-}
-
-const SHOW_MS = 5200
+const SHOW_MS = 6000
 /** Must cover the toastOut animation (420ms) so the node isn't removed mid-slide. */
 const OUT_MS = 440
+/** More than this on screen and the rest wait in the history. */
+const MAX = 3
 
-interface Toast {
-  id: string
-  msg: VoiceMsg
-  out: boolean
+interface Toast { id: string; msg: SentVoiceMsg }
+
+interface Props {
+  characterId: string
+  /** A send arrived: the history has a new row. */
+  onArrive: () => void
+  /** Open the screen it is about. */
+  onOpen: (msg: SentVoiceMsg) => void
+  onHistory: (msg?: SentVoiceMsg) => void
 }
 
-export function SystemToasts({ characterId }: { characterId: string }) {
+export function SystemToasts({ characterId, onArrive, onOpen, onHistory }: Props) {
   const [toasts, setToasts] = useState<Toast[]>([])
-  const timers = useRef<number[]>([])
 
   /** One queue, however the message arrived. */
-  function push(msg: VoiceMsg) {
+  function push(msg: SentVoiceMsg) {
     // Quieter than a roll's: an item arriving or a creature dropping is news,
     // not something waiting on an answer.
     chime('notice')
-    const id = crypto.randomUUID()
-    setToasts(prev => [...prev, { id, msg, out: false }])
-    timers.current.push(
-      window.setTimeout(() => {
-        setToasts(prev => prev.map(t => (t.id === id ? { ...t, out: true } : t)))
-        timers.current.push(
-          window.setTimeout(() => setToasts(prev => prev.filter(t => t.id !== id)), OUT_MS),
-        )
-      }, SHOW_MS),
-    )
+    setToasts(prev => [{ id: crypto.randomUUID(), msg }, ...prev])
   }
 
   useGuideVoice(msg => {
     if (msg.target !== ALL_PARTY && msg.target !== characterId) return
     push(msg)
+    onArrive()
   })
 
   /* THE BATTLEMAP TELLS THE TABLE. A creature dropping is the one Foundry event
-     every player wants and none of them can see — they are looking at a phone,
-     not at the GM's screen. It arrives as an ordinary notice because that is
-     exactly what it is: a moment, not a record, and the toast layer already
-     knows how to say one. */
+     every player wants and none of them can see. It is a moment, not a send, so
+     it is not in the history. */
   useFoundryMessages(msg => {
     if (msg.kind !== 'downed') return
     push({ kind: 'notice', target: ALL_PARTY, message: `${msg.name} slain.`, tone: 'normal' })
   })
 
-  // Clear any pending timers when the layer unmounts (sign-out, route change).
-  useEffect(() => () => timers.current.forEach(t => window.clearTimeout(t)), [])
+  const drop = (id: string) => setToasts(prev => prev.filter(t => t.id !== id))
+  const more = toasts.length - MAX
 
   if (!toasts.length) return null
 
   return (
     <div className={styles.layer} aria-live="polite">
-      {toasts.map(t => (
-        <ToastCard key={t.id} msg={t.msg} out={t.out} />
+      {toasts.slice(0, MAX).map(t => (
+        <ToastCard key={t.id} msg={t.msg} onGone={() => drop(t.id)} onOpen={onOpen} onHistory={onHistory} />
       ))}
+      {more > 0 && (
+        <button type="button" className={styles.more} onClick={() => { setToasts([]); onHistory() }}>
+          <span>+{more} more // open history</span>
+        </button>
+      )}
     </div>
   )
 }
 
-function ToastCard({ msg, out }: { msg: VoiceMsg; out: boolean }) {
-  const corrupted = msg.kind === 'notice' && msg.tone === 'corrupted'
-  const fxKind = msg.kind === 'effect' ? (msg.fxKind ?? 'buff') : undefined
-  const cls = [
-    styles.toast, corrupted && styles.corrupted,
-    fxKind === 'debuff' && styles.debuff, fxKind === 'cond' && styles.cond,
-    out && styles.out,
-  ].filter(Boolean).join(' ')
+function ToastCard({ msg, onGone, onOpen, onHistory }: {
+  msg: SentVoiceMsg
+  onGone: () => void
+  onOpen: Props['onOpen']
+  onHistory: Props['onHistory']
+}) {
+  const v = describe(msg)
+  const [held, setHeld] = useState(false) // under the pointer or focus: don't leave
+  const [out, setOut] = useState(false)
+  const gone = useRef(onGone)
+  gone.current = onGone
 
-  if (msg.kind === 'item') {
-    const col = RAR_COLOR[msg.rarity ?? ''] ?? 'var(--cyan)'
-    return (
-      <div className={cls}>
-        <div className={styles.tgTag}>Realtime → You</div>
-        <div className={styles.tgHead}>
-          <span className={styles.tgIc}><Icon name={msg.icon ?? 'fa-box-open'} /></span>
-          <div className={styles.tgTx}>
-            <div className={styles.tgT}>Item Acquired ::</div>
-            <div className={styles.tgN}>
-              {msg.name}
-              {msg.rarity && <span className={styles.rar} style={{ color: col }}> · {msg.rarity}</span>}
-            </div>
-          </div>
-        </div>
-        <div className={styles.tgFoot}><span className={styles.led} /> G.U.I.D.E. inventory sync</div>
-      </div>
-    )
-  }
+  useEffect(() => {
+    if (held) return
+    const t = window.setTimeout(() => setOut(true), SHOW_MS)
+    return () => window.clearTimeout(t)
+  }, [held])
+  useEffect(() => {
+    if (!out) return
+    const t = window.setTimeout(() => gone.current(), OUT_MS)
+    return () => window.clearTimeout(t)
+  }, [out])
 
-  if (msg.kind === 'handout') {
-    return (
-      <div className={cls}>
-        <div className={styles.tgTag}>Realtime → You</div>
-        <div className={styles.tgHead}>
-          <span className={styles.tgIc}><Icon name={msg.image ? 'fa-image' : 'fa-file-lines'} /></span>
-          <div className={styles.tgTx}>
-            <div className={styles.tgT}>Handout Filed ::</div>
-            <div className={styles.tgN}>{msg.name}</div>
-          </div>
-        </div>
-        <div className={styles.tgFoot}><span className={styles.led} /> Journal :: Handouts</div>
-      </div>
-    )
-  }
+  // A plain message has no screen of its own; one that was never filed (the
+  // Foundry notice) has nowhere to go at all.
+  const go = v.to ? () => onOpen(msg) : msg.mid ? () => onHistory(msg) : null
 
-  if (msg.kind === 'feature') {
-    return (
-      <div className={cls}>
-        <div className={styles.tgTag}>Realtime → You</div>
-        <div className={styles.tgHead}>
-          <span className={styles.tgIc}><Icon name={msg.icon ?? 'fa-star'} /></span>
-          <div className={styles.tgTx}>
-            <div className={styles.tgT}>Feature Acquired ::</div>
-            <div className={styles.tgN}>{msg.name}</div>
-          </div>
-        </div>
-        <div className={styles.tgFoot}><span className={styles.led} /> G.U.I.D.E. dossier sync</div>
-      </div>
-    )
-  }
-
-  if (msg.kind === 'spell') {
-    return (
-      <div className={cls}>
-        <div className={styles.tgTag}>Realtime → You</div>
-        <div className={styles.tgHead}>
-          <span className={styles.tgIc}><i className="fa-solid fa-wand-sparkles" /></span>
-          <div className={styles.tgTx}>
-            <div className={styles.tgT}>Spell Learned ::</div>
-            <div className={styles.tgN}>{msg.name} <span className={styles.rar}>· {msg.level === 0 ? 'Cantrip' : `Level ${msg.level}`}</span></div>
-          </div>
-        </div>
-        <div className={styles.tgFoot}><span className={styles.led} /> G.U.I.D.E. grimoire sync</div>
-      </div>
-    )
-  }
-
-  if (msg.kind === 'coins') {
-    const coinName = msg.coin[0].toUpperCase() + msg.coin.slice(1)
-    const gained = msg.op === 'award'
-    return (
-      <div className={cls}>
-        <div className={styles.tgTag}>Realtime → You</div>
-        <div className={styles.tgHead}>
-          <span className={styles.tgIc}><i className="fa-solid fa-coins" /></span>
-          <div className={styles.tgTx}>
-            <div className={styles.tgT}>{gained ? 'Coins Received ::' : 'Coins Deducted ::'}</div>
-            <div className={styles.tgN}>
-              {gained ? '+' : '−'}{msg.amount.toLocaleString()} {coinName} Coins
-            </div>
-          </div>
-        </div>
-        <div className={styles.tgFoot}><span className={styles.led} /> G.U.I.D.E. ledger sync</div>
-      </div>
-    )
-  }
-
-  if (msg.kind === 'effect') {
-    return (
-      <div className={cls}>
-        <div className={styles.tgTag}>Realtime → You</div>
-        <div className={styles.tgHead}>
-          <span className={styles.tgIc}><i className="fa-solid fa-wand-sparkles" /></span>
-          <div className={styles.tgTx}>
-            <div className={styles.tgT}>Effect Applied ::</div>
-            <div className={styles.tgN}>
-              {msg.name}
-              {msg.dur && <span className={styles.rar}> · {msg.dur}</span>}
-            </div>
-          </div>
-        </div>
-        <div className={styles.tgFoot}><span className={styles.led} /> Status condition pushed</div>
-      </div>
-    )
-  }
-
-  // notice
   return (
-    <div className={cls}>
-      <div className={styles.tgTag}>{corrupted ? 'Unknown signal → You' : 'G.U.I.D.E. notice → You'}</div>
-      <div className={styles.tgHead}>
-        <span className={styles.tgIc}><i className={`fa-solid ${corrupted ? 'fa-triangle-exclamation' : 'fa-circle-info'}`} /></span>
-        <div className={styles.tgTx}>
-          <div className={styles.tgT}>{corrupted ? 'S Y S T E M ::' : 'System Message ::'}</div>
-          <div className={styles.tgN}>{msg.message}</div>
-        </div>
+    <div
+      className={[styles.toast, styles[v.tone], out && styles.out].filter(Boolean).join(' ')}
+      onPointerEnter={() => setHeld(true)} onPointerLeave={() => setHeld(false)}
+      onFocus={() => setHeld(true)} onBlur={() => setHeld(false)}
+    >
+      <div className={styles.tag}>{v.tag} <b>//</b> {v.where}</div>
+      <div className={styles.msg}>
+        {v.before}{v.name && <span className={styles.name} style={{ color: v.nameColor }}>{v.name}</span>}{v.after}
       </div>
-      <div className={styles.tgFoot}><span className={styles.led} /> {corrupted ? 'source unverified' : 'channel 1F-Δ'}</div>
+      {go && (
+        <button type="button" className={styles.go} onClick={() => { gone.current(); go() }}>
+          {v.to ? `Open ${v.toLabel} →` : 'Read in history →'}
+        </button>
+      )}
+      <button type="button" className={styles.close} aria-label="Dismiss" onClick={() => gone.current()}>
+        <i className="fa-solid fa-xmark" aria-hidden="true" />
+      </button>
     </div>
   )
 }

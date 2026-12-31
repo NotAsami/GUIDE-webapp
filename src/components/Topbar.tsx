@@ -18,11 +18,13 @@ interface Props {
   /** Atomic multi-section write — the Rest button resets sheet + resources together. */
   updateSections: (patch: Partial<Pick<CharacterRow, CharacterSection>>) => Promise<SaveResult>
   shardTrees?: Record<string, ShardTree>
+  unread: number
+  onHistory: () => void
 }
 
 /** Shared chrome. The HP pill opens damage/heal from any screen (HpControl);
  *  the Rest button beside it resets daily resources. */
-export function Topbar({ character, updateSections, shardTrees = {} }: Props) {
+export function Topbar({ character, updateSections, shardTrees = {}, unread, onHistory }: Props) {
   const { signOut } = useAuth()
   const { isDm } = useDmStatus()
   const { isFullscreen, toggle: toggleFullscreen } = useFullscreen()
@@ -117,6 +119,13 @@ export function Topbar({ character, updateSections, shardTrees = {} }: Props) {
             rarest action on it. Named for screen readers and on hover. */}
         <button type="button" className={styles.signOut} onClick={() => signOut()} title="Sign out" aria-label="Sign out">
           <i className="fa-solid fa-right-from-bracket" aria-hidden="true" />
+        </button>
+        <button
+          type="button" className={styles.bellBtn} onClick={onHistory}
+          aria-label={unread ? `History, ${unread} unread` : 'History'}
+        >
+          <i className="fa-solid fa-bell" aria-hidden="true" />
+          {unread > 0 && <span>{unread}</span>}
         </button>
         <button
           type="button" className={styles.moreBtn} onClick={() => setMore(m => !m)}
