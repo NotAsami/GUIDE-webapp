@@ -11,6 +11,7 @@ import {
   type KitQuestion,
 } from '../lib/kit'
 import { SKILLS } from '../lib/dnd'
+import { dueChoices, grantSpells, takeChoice } from '../lib/choices'
 import styles from './StartingKit.module.css'
 import { Inline } from '../lib/markdown'
 import { Icon } from './Icon'
@@ -88,9 +89,10 @@ export function StartingKit({ character, shardTrees, onUpdate }: {
   const releaseStale = !!release && pendingLevelStale(character, release)
   const releaseDue = !!release && !releaseStale
 
-  const total = questions.length + (skillsLeft > 0 ? 1 : 0) + (pathDue ? 1 : 0) + (release ? 1 : 0)
+  const picks = dueChoices(sheet, level)
 
-  if (!kit && !skills && !path && !release) return null
+  const total = questions.length + picks.length + (skillsLeft > 0 ? 1 : 0) + (pathDue ? 1 : 0) + (release ? 1 : 0)
+
   if (total === 0) return null
 
   /** One write per answer. Everything that becomes settled by this answer is
@@ -152,6 +154,13 @@ export function StartingKit({ character, shardTrees, onUpdate }: {
     setBusy(false)
   }
 
+  async function pick(key: string, value: string) {
+    if (busy) return
+    setBusy(true)
+    await onUpdate({ sheet: takeChoice(sheet, key, value) })
+    setBusy(false)
+  }
+
   async function takePath(option: PendingPathOption) {
     if (!path || busy) return
     setBusy(true)
@@ -161,10 +170,21 @@ export function StartingKit({ character, shardTrees, onUpdate }: {
     const kept = (sheet.features ?? []).filter(
       f => !otherIds.some(pre => f.id?.startsWith(pre)) && !f.id?.startsWith(`cls:${option.id}`),
     )
+    const sb = character.spellbook ?? {}
+    const due = option.spellGrants ? grantSpells(sb.spells ?? [], option.spellGrants, level) : null
+    const choices = [...(sheet.pendingChoices ?? []), ...(option.choices ?? [])]
     await onUpdate({
       identity: { ...(character.identity ?? {}), archetype: option.name },
-      sheet: { ...sheet, features: [...option.features, ...kept], pendingPath: undefined },
-      ...(option.spellbook ? { spellbook: { ...(character.spellbook ?? {}), ...option.spellbook } } : {}),
+      sheet: {
+        ...sheet,
+        features: [...option.features, ...kept],
+        pendingPath: undefined,
+        pendingChoices: choices.length ? choices : undefined,
+        spellGrants: due?.later.length ? due.later : undefined,
+      },
+      ...(option.spellbook || due
+        ? { spellbook: { ...sb, ...option.spellbook, ...(due ? { spells: due.spells } : {}) } }
+        : {}),
     })
     setBusy(false)
   }
@@ -180,7 +200,7 @@ export function StartingKit({ character, shardTrees, onUpdate }: {
     return result.ok
   }
 
-  const className = release?.plan.className ?? kit?.className ?? skills?.className ?? path?.className
+  const className = release?.plan.className ?? kit?.className ?? skills?.className ?? picks[0]?.className ?? path?.className
   /** How many pips, and what colour each is. Cyan is the level, amber a class
    *  question — the same split the accent bar makes. */
   const pips = [
@@ -333,6 +353,49 @@ export function StartingKit({ character, shardTrees, onUpdate }: {
           </div>
         </div>
       )}
+
+      {picks.map(c => (
+        <div key={c.key} className={styles.kChoice}>
+          <div className={styles.kcLab}>
+            {c.label}
+            {c.count > 1 && <span className={styles.kcCount}>{c.taken.length} / {c.count}</span>}
+          </div>
+          {c.options ? (
+            <div className={styles.kcOpts}>
+              {c.options.map(({ feature }) => (
+                <button
+                  key={feature.id} type="button" className={cx(styles.kOpt, busy && styles.busy)}
+                  disabled={busy} onClick={() => void pick(c.key, feature.feature_id!)}
+                >
+                  <span className={styles.koN}><Icon name={feature.icon || 'fa-star'} /></span>
+                  <span className={styles.koTx}>
+                    <span className={styles.koL}>{feature.name}</span>
+                    {feature.light_description && (
+                      <span className={styles.koD}><Inline text={feature.light_description} /></span>
+                    )}
+                  </span>
+                  <span className={styles.koGo}><i className="fa-solid fa-arrow-right" /></span>
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div className={styles.skillGrid}>
+              {c.skills!.map(key => {
+                const on = c.taken.includes(key)
+                return (
+                  <button
+                    key={key} type="button" className={cx(styles.skillChip, on && styles.on)}
+                    disabled={busy} aria-pressed={on} onClick={() => void pick(c.key, key)}
+                  >
+                    <span className={styles.scDot} />
+                    {SKILLS.find(x => x.key === key)?.name ?? key}
+                  </button>
+                )
+              })}
+            </div>
+          )}
+        </div>
+      ))}
 
       {pathDue && path && (
         <div className={styles.kChoice}>

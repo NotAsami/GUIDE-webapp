@@ -125,6 +125,9 @@ export type PendingPathOption = {
   color?: string
   /** The carrier and every feature this path grants at the character's level. */
   features: Feature[]
+  /** Its always-prepared spells, all levels, and its own picks. */
+  spellGrants?: SpellGrant[]
+  choices?: PendingChoice[]
   /** The caster profile it imposes — an Eldritch Knight makes a martial class a
    *  third caster, which is the whole reason a path is its own row. */
   spellbook?: Partial<CharacterSpellbook>
@@ -143,6 +146,35 @@ export type PendingPath = {
   /** The character level at which it may be taken. */
   level: number
   options: PendingPathOption[]
+}
+
+/** A class pick waiting on the player (lib/choices.ts). `options` is a feature
+ *  pick; `skills` is an Expertise pick. */
+export type PendingChoice = {
+  key: string
+  classId: string
+  className: string
+  level: number
+  label: string
+  count: number
+  taken: string[]
+  options?: { feature: Feature; grants?: Proficiencies }[]
+  skills?: string[]
+}
+
+/** Always-prepared spells that open at a character level. */
+export type SpellGrant = { level: number; spells: Spell[] }
+
+/** What a class row authors for `PendingChoice`. No `feature_ids` = Expertise. */
+export type ClassChoice = {
+  id: string
+  level: number
+  label: string
+  count: number
+  feature_ids?: string[]
+  skills?: string[]
+  /** Training a picked feature adds, by feature id. */
+  grants?: Record<string, Proficiencies>
 }
 
 /** Skill proficiencies a class offers and the player still has to choose.
@@ -314,6 +346,11 @@ export type CharacterSheet = {
    *  payload a PLAYER has to read, and item_catalog is DM-only. Same
    *  snapshot-at-the-boundary rule as a granted item or feature. */
   pendingKit?: PendingKit
+  /** Class picks still to make, the ones already made (by `key`), and subclass
+   *  spells that open at a later level. */
+  pendingChoices?: PendingChoice[]
+  pickedChoices?: string[]
+  spellGrants?: SpellGrant[]
   /** The class whose starting kit and skill picks this sheet has been given. */
   classSetup?: string
   /** Skill picks waiting on the player — see PendingSkills. */
@@ -1696,6 +1733,8 @@ export type SpellSchool =
  *  `scaling` per upcast level — `scaling` still applies to cantrips, just
  *  keyed by level tier (1/5/11/17) instead of chosen cast level. */
 export type Spell = {
+  /** Granted by a subclass: always prepared, never counted against the cap. */
+  always?: boolean
   id: string
   /** Back-reference to the `spell_catalog` template this was granted from. */
   spell_id?: string
@@ -1946,6 +1985,10 @@ export type ClassDef = {
    *  anything but 'none' — which the audit enforces. */
   castingAbility?: AbilityKey
   features: FeatureGrantRef[]
+  /** Picks the class leaves to the player, and a subclass's always-prepared
+   *  spells by level. */
+  choices?: ClassChoice[]
+  spellGrants?: { level: number; spell_ids: string[] }[]
   /** Free-text targeting tags, normalised on save (lib/engine normalizeTag). */
   tags: string[]
   /** The class's SHARED variables — a save DC, a path counter. Reaches the

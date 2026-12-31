@@ -16,10 +16,11 @@ import { pactSlotCount, pactSlotLevel } from './spells.ts'
 import { characterVars } from './engine/index.ts'
 import { abilities, abilityMod, proficiency } from './dnd.ts'
 import { grantKitItems, snapshotKit } from './kit.ts'
+import { PICK_PREFIX, addProficiencies, grantSpells, snapshotChoices } from './choices.ts'
 import type {
   CatalogFeatureData, CatalogFeatureRow, CatalogItemData, CharacterRow, CharacterUpdate, ClassCasterType,
   ClassDef, EquippedGear, Feature, InventoryItem, Json, PendingPath, PendingPathOption,
-  Proficiencies, ShardTree, SpellSlot,
+  Proficiencies, ShardTree, SpellSlot, PendingChoice, SpellGrant, Spell,
 } from './database.types.ts'
 
 /** The SRD full-caster progression: rows are character level 1..20, columns are
@@ -315,7 +316,12 @@ export function subclassGrants(
   sub: ClassDef,
   featureData: Map<string, CatalogFeatureData>,
   shardTrees: Record<string, ShardTree> = {},
-): { features: Feature[]; spellbook?: Partial<CharacterRow['spellbook']>; granted: string[]; pending: { name: string; when: string }[] } {
+  /** Spell copies by catalog id, for the path's always-prepared list. */
+  spellData: Map<string, Spell> = new Map(),
+): {
+  features: Feature[]; spellbook?: Partial<CharacterRow['spellbook']>; granted: string[]; pending: { name: string; when: string }[]
+  spellGrants: SpellGrant[]; choices: PendingChoice[]
+} {
   const level = character.identity?.level ?? 1
   const sheet = character.sheet ?? {}
 
@@ -352,7 +358,15 @@ export function subclassGrants(
     grants.push({ ...d, id: `${mine}:${ref.feature_id}`, feature_id: ref.feature_id, source: sub.name })
   }
 
-  if (sub.caster === 'none') return { features: [carrier, ...grants], granted, pending }
+  const extra = {
+    spellGrants: (sub.spellGrants ?? []).map(g => ({
+      level: g.level,
+      spells: g.spell_ids.flatMap(id => spellData.has(id) ? [{ ...spellData.get(id)!, prepared: true, always: true }] : []),
+    })),
+    choices: snapshotChoices(subId, sub, featureData, sheet.pickedChoices),
+  }
+
+  if (sub.caster === 'none') return { features: [carrier, ...grants], granted, pending, ...extra }
 
   const sb = character.spellbook ?? {}
   const cast = castingNumbers(sheet, sub.castingAbility)
@@ -365,6 +379,7 @@ export function subclassGrants(
     features: [carrier, ...grants],
     granted,
     pending,
+    ...extra,
     spellbook: {
       spellcasting: true,
       ...(sub.castingAbility ? { ability: sub.castingAbility } : {}),
@@ -390,6 +405,7 @@ export function snapshotPaths(
   paths: { id: string; data: ClassDef }[],
   featureData: Map<string, CatalogFeatureData>,
   shardTrees: Record<string, ShardTree> = {},
+  spellData: Map<string, Spell> = new Map(),
 ): PendingPath | null {
   if ((cls.subclassLevel ?? 0) <= 0 || !paths.length) return null
   // Snapshot what the path gives at the level it is CHOSEN, not at the level the
@@ -397,7 +413,7 @@ export function snapshotPaths(
   const level = Math.max(character.identity?.level ?? 1, cls.subclassLevel ?? 1)
   const atChoice = { ...character, identity: { ...character.identity, level } }
   const options: PendingPathOption[] = paths.map(p => {
-    const g = subclassGrants(atChoice, p.id, p.data, featureData, shardTrees)
+    const g = subclassGrants(atChoice, p.id, p.data, featureData, shardTrees, spellData)
     return {
       id: p.id,
       name: p.data.name,
@@ -405,6 +421,8 @@ export function snapshotPaths(
       icon: p.data.icon,
       color: p.data.color,
       features: g.features,
+      ...(g.spellGrants.length ? { spellGrants: g.spellGrants } : {}),
+      ...(g.choices.length ? { choices: g.choices } : {}),
       // A path that casts like its class has nothing to change, and writing the
       // numbers from assign time would roll slots and save DC back.
       ...(g.spellbook && p.data.caster !== cls.caster ? { spellbook: g.spellbook } : {}),
@@ -438,9 +456,15 @@ export function assignSubclass(
   sub: ClassDef,
   featureData: Map<string, CatalogFeatureData>,
   shardTrees: Record<string, ShardTree> = {},
+  spellData: Map<string, Spell> = new Map(),
 ): AssignResult {
   const sheet = character.sheet ?? {}
-  const g = subclassGrants(character, subId, sub, featureData, shardTrees)
+  const g = subclassGrants(character, subId, sub, featureData, shardTrees, spellData)
+  const sb = character.spellbook ?? {}
+  const had = (sb.spells ?? []).filter(s => !s.always)
+  const due = grantSpells(had, g.spellGrants, character.identity?.level ?? 1)
+  const spellsChanged = g.spellGrants.length > 0 || had.length !== (sb.spells ?? []).length
+  const choices = [...(sheet.pendingChoices ?? []).filter(c => c.classId !== subId), ...g.choices]
 
   // ONLY this path's own grants are cleared — everything else, the parent class
   // included, is kept.
@@ -458,8 +482,15 @@ export function assignSubclass(
     hpSeeded: false,
     patch: {
       identity: { ...(character.identity ?? {}), archetype: sub.name },
-      sheet: { ...sheet, features: [...g.features, ...kept] },
-      ...(g.spellbook ? { spellbook: { ...(character.spellbook ?? {}), ...g.spellbook } } : {}),
+      sheet: {
+        ...sheet,
+        features: [...g.features, ...kept],
+        pendingChoices: choices.length ? choices : undefined,
+        spellGrants: due.later.length ? due.later : undefined,
+      },
+      ...(g.spellbook || spellsChanged
+        ? { spellbook: { ...sb, ...g.spellbook, ...(spellsChanged ? { spells: due.spells } : {}) } }
+        : {}),
     },
   }
 }
@@ -488,6 +519,7 @@ export function assignClass(
   /** The class's own paths, so the subclass choice can be parked for the player
    *  in the same write. Optional: a class with none passes nothing. */
   paths: { id: string; data: ClassDef }[] = [],
+  spellData: Map<string, Spell> = new Map(),
 ): AssignResult {
   const level = character.identity?.level ?? 1
   const sheet = character.sheet ?? {}
@@ -535,7 +567,17 @@ export function assignClass(
     })
   }
 
-  const kept = (sheet.features ?? []).filter(f => !f.id?.startsWith(CLASS_GRANT_PREFIX))
+  // Player picks outlive a re-assign of the same class, not a change of class.
+  const sameClass = sheet.classSetup === classId
+    || (sheet.features ?? []).some(f => f.id === `${CLASS_GRANT_PREFIX}${classId}`)
+  const kept = (sheet.features ?? []).filter(f => !f.id?.startsWith(CLASS_GRANT_PREFIX)
+    && (sameClass || !f.id?.startsWith(PICK_PREFIX)))
+  const picked = sameClass ? sheet.pickedChoices ?? [] : []
+  const choices = snapshotChoices(classId, cls, featureData, picked)
+    .map(c => (sheet.pendingChoices ?? []).find(p => p.key === c.key && p.taken.length) ?? c)
+  // Training a kept pick added, which the class's own lists would overwrite.
+  const pickGrants = (cls.choices ?? []).flatMap(c => Object.entries(c.grants ?? {}))
+    .filter(([id]) => kept.some(f => f.id === `${PICK_PREFIX}${classId}:${id}`))
 
   // The kit splits in two. Anything with no decision attached is granted right
   // here — a question with one answer is not a question. The real either/ors
@@ -560,12 +602,13 @@ export function assignClass(
   const { fixed, kit } = again ? { fixed: [], kit: null } : snapshotKit(classId, cls, itemData)
   // Parked whatever the level — the Codex card surfaces it once the character
   // reaches cls.subclassLevel, which is what saves a level-up hook.
-  const pendingPath = snapshotPaths(character, cls, classId, paths, featureData, shardTrees)
+  const pendingPath = snapshotPaths(character, cls, classId, paths, featureData, shardTrees, spellData)
   const gear = (character.equipped ?? {}) as EquippedGear
   const inventory = ((character.inventory as unknown as InventoryItem[]) ?? [])
   const nextInventory = fixed.length ? grantKitItems(fixed, gear, inventory) : null
 
   const sb = character.spellbook ?? {}
+  const owned = sb.spells?.some(s => s.always) ? { spells: sb.spells.filter(s => !s.always) } : {}
   const cast = castingNumbers(sheet, cls.castingAbility)
   const prevSlots = new Map((sb.slots ?? []).map(s => [s.level, s]))
   const slots: SpellSlot[] = casterSlots(cls.caster, level).map((total, i) => ({
@@ -592,7 +635,12 @@ export function assignClass(
           ? { hp: { ...(sheet.hp ?? { current: 0, max: 0 }), current: hpFromClass, max: hpFromClass } }
           : {}),
         saveProficiencies: cls.saveProficiencies,
-        proficiencies: mergeProficiencies(sheet.proficiencies ?? {}, cls.proficiencies ?? {}),
+        proficiencies: pickGrants.reduce((p, [, add]) => addProficiencies(p, add),
+          mergeProficiencies(sheet.proficiencies ?? {}, cls.proficiencies ?? {})),
+        pendingChoices: choices.length ? choices : undefined,
+        pickedChoices: picked.length ? picked : undefined,
+        // The path is asked again, and brings its spells back with it.
+        spellGrants: undefined,
         features: [carrier, ...grants, ...kept],
         // Absent rather than an empty shell: a prompt with nothing in it is
         // worse than no prompt.
@@ -608,9 +656,10 @@ export function assignClass(
             : undefined,
       },
       spellbook: cls.caster === 'none'
-        ? { ...sb, spellcasting: false }
+        ? { ...sb, ...owned, spellcasting: false }
         : {
           ...sb,
+          ...owned,
           spellcasting: true,
           class: cls.name,
           ...(cls.castingAbility ? { ability: cls.castingAbility } : {}),
