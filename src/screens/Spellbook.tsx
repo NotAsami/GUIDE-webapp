@@ -7,6 +7,7 @@ import { gid, resolve, rollResolution } from '../lib/engine'
 import { formatMod } from '../lib/dnd'
 import { extraDamageRolls, rollAttack } from '../lib/weapons'
 import { useFoundryTarget } from '../lib/target'
+import { sendFoundry } from '../lib/foundry'
 import { applyOutcomes, outcomeLine, planActivation } from '../lib/graphState'
 import { useGraph } from '../lib/useGraph'
 import { Nav } from '../components/Nav'
@@ -262,6 +263,13 @@ export function Spellbook() {
       ...(nextSheet ? { sheet: nextSheet } : {}),
     })
     if (!saved.ok) return
+
+    if (sp.inflicts && effect && target && sp.save && sb.saveDC !== undefined) {
+      void sendFoundry({
+        kind: 'inflict', character: character.id, token: target.token, effect: effect.id,
+        name: sp.name, status: sp.inflicts.status, save: sp.save, dc: sb.saveDC,
+      })
+    }
 
     let noteMsg = ''
     const subject = gid('spell', sp)

@@ -187,7 +187,7 @@ export function extraSpell(sp: Spell): Spell | null {
 
 /** The effect a cast leaves on the sheet, or null. Aid's HP grows with the slot. */
 export function spellEffect(sp: Spell, castLevel: number): ActiveEffect | null {
-  const x = sp.selfEffect
+  const x = sp.selfEffect ?? (sp.inflicts ? { effects: {}, turns: sp.inflicts.turns } : undefined)
   if (!x) return null
   const maxHp = x.effects.maxHp && x.effects.maxHp * (1 + Math.max(0, castLevel - sp.level))
   return {

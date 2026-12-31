@@ -1752,6 +1752,9 @@ export type Spell = {
   /** What casting it puts on the sheet, until it ends. `maxHp` is per slot level
    *  from the spell's own (Aid). */
   selfEffect?: { effects: ItemEffects; turns?: number }
+  /** The condition a failed save puts on the Foundry target (`save` names the
+   *  ability). The caster keeps a marker effect; ending it lifts the condition. */
+  inflicts?: { status: string; turns?: number }
   /** Separate attack-and-damage rolls per cast; 'tier' = one more at 5/11/17 (Eldritch Blast). */
   rays?: number | 'tier'
   raysPerLevel?: number

@@ -345,3 +345,9 @@ test('a new concentration spell ends the last spell effect and leaves the rest',
   assert.deepEqual(next.map(e => e.name), ['Potion', 'Aid'])
 })
 
+
+test('a spell that inflicts a condition leaves a marker so it can be ended', () => {
+  const hold = { id: 'hold', name: 'Hold Person', level: 2, concentration: true, inflicts: { status: 'paralyzed', turns: 10 } } as Spell
+  const e = spellEffect(hold, 2)!
+  assert.deepEqual([e.effects, e.turns, e.concentration, e.spellId], [{}, 10, true, 'hold'])
+})
