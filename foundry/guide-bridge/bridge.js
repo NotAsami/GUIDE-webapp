@@ -140,6 +140,7 @@ async function onMessage(msg) {
     if (msg?.kind === 'roll') await postRoll(msg)
     else if (msg?.kind === 'apply') await applyDamage(msg)
     else if (msg?.kind === 'condition') await setCondition(msg)
+    else if (msg?.kind === 'inflict') await inflict(msg)
     else if (msg?.kind === 'macros') await syncMacros(msg)
     else if (msg?.kind === 'effects') await syncEffects(msg)
     else if (msg?.kind === 'actors') await syncActors(msg)
@@ -572,6 +573,43 @@ Hooks.on('updateActor', (actor) => checkDowned(actor))
 Hooks.on('updateToken', (tokenDoc) => checkDowned(tokenDoc.actor, tokenDoc.name))
 
 /**
+ * A spell's saving throw, and the condition on a failure.
+ *
+ * The save is the creature's own modifier on a plain d20: advantage and
+ * Legendary Resistance are the GM's to apply, by removing the condition.
+ */
+async function inflict({ character, token, effect, name, status, save, dc }) {
+  const actor = tokenOf(token)?.actor
+  if (!actor) return ui.notifications.warn('G.U.I.D.E. Bridge: that token is not on the active scene any more.')
+  const stored = actor.system?.abilities?.[save]?.save
+  const mod = Number(stored?.value ?? stored ?? 0)
+  const roll = await new Roll(`1d20 + ${mod}`).evaluate()
+  const failed = roll.total < dc
+  await roll.toMessage({
+    speaker: ChatMessage.getSpeaker({ actor }),
+    flavor: `${save.toUpperCase()} save against ${name} (DC ${dc}): ${failed ? 'failed' : 'saved'}`,
+  })
+  if (!failed) return
+  const cfg = CONFIG.statusEffects.find((e) => e.id === status)
+  if (!cfg) return ui.notifications.warn(`G.U.I.D.E. Bridge: this world has no "${status}" condition.`)
+  await actor.createEmbeddedDocuments('ActiveEffect', [{
+    name: `${game.i18n.localize(cfg.name ?? cfg.label ?? status)} (${name})`,
+    img: cfg.img ?? cfg.icon, statuses: [status],
+    flags: { [MOD]: { from: character, spell: effect } },
+  }])
+}
+
+/** Lift what this character's spells put on creatures, once the spell has ended. */
+async function liftEnded(character, wanted) {
+  for (const actor of (canvas.tokens?.placeables ?? []).map((t) => t.actor).filter(Boolean)) {
+    const ended = actor.effects
+      .filter((e) => e.getFlag?.(MOD, 'from') === character && !wanted.has(e.getFlag(MOD, 'spell')))
+      .map((e) => e.id)
+    if (ended.length) await actor.deleteEmbeddedDocuments('ActiveEffect', ended)
+  }
+}
+
+/**
  * The character's own effects, projected onto their token.
  *
  * OWNERSHIP BY FLAG, which is what stops the two sides fighting. Everything
@@ -586,6 +624,7 @@ Hooks.on('updateToken', (tokenDoc) => checkDowned(tokenDoc.actor, tokenDoc.name)
  * that list is the record. Ending it in the codex is what ends it.
  */
 async function syncEffects({ character, effects }) {
+  await liftEnded(character, new Set((effects ?? []).map((e) => e.id)))
   const actor = game.actors.get(actorOf(character))
   if (!actor) return
 

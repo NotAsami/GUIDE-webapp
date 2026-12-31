@@ -59,6 +59,14 @@ export type BridgeMsg =
   /** App → Foundry. Toggle a condition on a targeted creature. `on: false`
    *  clears it. Foundry's own status ids — see FOUNDRY_CONDITIONS. */
   | { kind: 'condition'; token: string; status: string; on: boolean }
+  /** App → Foundry. A spell with a saving throw at the targeted creature: the
+   *  bridge rolls the save and marks the token on a failure. `effect` is the
+   *  caster's effect id; the condition is lifted once an `effects` message from
+   *  this character no longer carries it. */
+  | {
+    kind: 'inflict'; character: string; token: string; effect: string
+    name: string; status: string; save: string; dc: number
+  }
   /** App → Foundry. The character's weapons, for the macros that ask for them.
    *  Names and ids only: Foundry needs a menu, not a sheet. */
   | { kind: 'macros'; character: string; name: string; weapons: { id: string; name: string; icon?: string }[] }
